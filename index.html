@@ -530,98 +530,180 @@ function actualizarEnergia(datos){
   actualizarGraficas(datos);
 }
 
+
 function obtenerPotenciaActual(datos){
   const bloque=interpretarContenido(datos.minutario || datos.minute || datos.minutely);
   const contenido=bloque && bloque.data ? bloque.data : bloque;
   const potencia=contenido && contenido.power;
+
   if(!potencia || !Array.isArray(contenido.time))return null;
 
   const consumos=potencia.consumed;
   const redes=potencia.imported_exported;
   const producciones=potencia.produced;
-  if(!Array.isArray(consumos)||!Array.isArray(redes)||!Array.isArray(producciones))return null;
 
-  const limite=Math.min(contenido.time.length,consumos.length,redes.length,producciones.length);
+  if(!Array.isArray(consumos) ||
+     !Array.isArray(redes) ||
+     !Array.isArray(producciones))return null;
+
+  const limite=Math.min(
+    contenido.time.length,
+    consumos.length,
+    redes.length,
+    producciones.length
+  );
+
   for(let i=limite-1;i>=0;i--){
-    const consumo=numero(consumos[i]);
-    const red=numero(redes[i]);
-    const produccion=numero(producciones[i]);
-    if(consumo===null||red===null||produccion===null)continue;
-    if(consumo<0||produccion<0)continue;
+    if(!contenido.time[i])continue;
+
     return {
       hora:String(contenido.time[i]),
-      consumo:consumo,
-      red:red,
-      produccion:produccion
+      consumo:numero(consumos[i]),
+      red:numero(redes[i]),
+      produccion:numero(producciones[i])
     };
   }
+
   return null;
 }
 
 function convertirHoraLectura(valor){
   if(!valor)return null;
+
   const texto=String(valor);
   let d=new Date(texto);
+
   if(!Number.isNaN(d.getTime()))return d;
-  const m=texto.match(/(\d{1,2}):(\d{2})(?::\d{2})?/);
+
+  const m=texto.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+
   if(m){
     const ahora=new Date();
-    d=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),Number(m[1]),Number(m[2]));
+    d=new Date(
+      ahora.getFullYear(),
+      ahora.getMonth(),
+      ahora.getDate(),
+      Number(m[1]),
+      Number(m[2]),
+      Number(m[3]||0)
+    );
     return d;
   }
+
   return null;
 }
 
 function actualizarFlujo(datos){
   const muestra=obtenerPotenciaActual(datos);
   const punto=document.getElementById('flujo-punto');
+
   punto.className='flujo-punto';
-  if(!muestra){
+
+  function valoresNoDisponibles(mensaje){
     poner('flujo-produccion','-- kW');
     poner('flujo-consumo','-- kW');
     poner('flujo-autoconsumo','-- kW');
     poner('flujo-red','--');
-    poner('flujo-red-detalle','No hay una lectura válida de potencia');
-    poner('flujo-actualizado','APsystems no ha facilitado una muestra utilizable.');
+    poner('flujo-red-detalle','Lectura no disponible como dato actual');
+    poner('flujo-actualizado',mensaje);
+    punto.classList.add('retraso');
+  }
+
+  if(!muestra){
+    valoresNoDisponibles(
+      'APsystems no ha facilitado una muestra utilizable.'
+    );
     return;
   }
 
-  const produccion=muestra.produccion/1000;
-  const consumo=muestra.consumo/1000;
-  const red=muestra.red/1000;
-  const autoconsumo=Math.min(produccion,consumo);
+  const fecha=convertirHoraLectura(muestra.hora);
 
-  poner('flujo-produccion',formato(produccion,2)+' kW');
-  poner('flujo-consumo',formato(consumo,2)+' kW');
-  poner('flujo-autoconsumo',formato(autoconsumo,2)+' kW');
-
-  if(red>0.03){
-    poner('flujo-red',formato(red,2)+' kW');
-    poner('flujo-red-detalle','Comprando energía de la red');
-  }else if(red< -0.03){
-    poner('flujo-red',formato(Math.abs(red),2)+' kW');
-    poner('flujo-red-detalle','Vertiendo excedentes a la red');
-  }else{
-    poner('flujo-red','0,00 kW');
-    poner('flujo-red-detalle','Intercambio prácticamente nulo');
+  if(!fecha){
+    valoresNoDisponibles(
+      'Última muestra recibida: '+muestra.hora+
+      ' · No se puede verificar su antigüedad.'
+    );
+    return;
   }
 
-  const fecha=convertirHoraLectura(muestra.hora);
-  if(fecha){
-    const minutos=Math.max(0,Math.round((Date.now()-fecha.getTime())/60000));
-    const hora=fecha.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
-    if(minutos>15){
-      punto.classList.add('retraso');
-      poner('flujo-actualizado','Última muestra: '+hora+' · Hace '+minutos+' min. Lectura atrasada.');
+  const minutos=Math.round(
+    (Date.now()-fecha.getTime())/60000
+  );
+
+  const hora=fecha.toLocaleTimeString('es-ES',{
+    hour:'2-digit',
+    minute:'2-digit'
+  });
+
+  if(minutos>15 || minutos< -2){
+    valoresNoDisponibles(
+      'Última muestra: '+hora+
+      ' · Lectura no actual. Hace '+
+      Math.max(0,minutos)+' min.'
+    );
+    return;
+  }
+
+  const produccion=muestra.produccion;
+  const consumo=muestra.consumo;
+  const red=muestra.red;
+
+  if(produccion!==null && produccion>=0){
+    poner(
+      'flujo-produccion',
+      formato(produccion/1000,2)+' kW'
+    );
+  }else{
+    poner('flujo-produccion','-- kW');
+  }
+
+  if(consumo!==null && consumo>=0){
+    poner(
+      'flujo-consumo',
+      formato(consumo/1000,2)+' kW'
+    );
+  }else{
+    poner('flujo-consumo','-- kW');
+  }
+
+  if(produccion!==null && produccion>=0 &&
+     consumo!==null && consumo>=0){
+    const autoconsumo=Math.min(produccion,consumo);
+    poner(
+      'flujo-autoconsumo',
+      formato(autoconsumo/1000,2)+' kW'
+    );
+  }else{
+    poner('flujo-autoconsumo','-- kW');
+  }
+
+  if(red!==null){
+    const potenciaRed=red/1000;
+
+    if(potenciaRed>0.03){
+      poner('flujo-red',formato(potenciaRed,2)+' kW');
+      poner('flujo-red-detalle','Comprando energía de la red');
+    }else if(potenciaRed< -0.03){
+      poner('flujo-red',formato(Math.abs(potenciaRed),2)+' kW');
+      poner('flujo-red-detalle','Vertiendo excedentes a la red');
     }else{
-      punto.classList.add('ok');
-      poner('flujo-actualizado','Última muestra: '+hora+' · Hace '+minutos+' min.');
+      poner('flujo-red','0,00 kW');
+      poner('flujo-red-detalle','Intercambio prácticamente nulo');
     }
   }else{
-    punto.classList.add('retraso');
-    poner('flujo-actualizado','Última muestra recibida: '+muestra.hora);
+    poner('flujo-red','--');
+    poner('flujo-red-detalle','No hay lectura válida de intercambio con la red');
   }
+
+  punto.classList.add('ok');
+
+  poner(
+    'flujo-actualizado',
+    'Última muestra: '+hora+' · Hace '+
+    Math.max(0,minutos)+' min.'
+  );
 }
+
 
 function actualizarFactura(f){
   const ids=['factura-total','factura-energia','factura-potencia','factura-bateria','factura-bono','factura-contador','factura-impuesto','factura-iva','factura-antes','factura-kwh-excedentes','factura-valor-excedentes','factura-descuento','factura-saldo','factura-despues'];
