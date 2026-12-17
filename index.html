@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#FFF4E8">
-  <link rel="manifest" href="./manifest.webmanifest">
+<link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Mi energía solar</title>
 
@@ -82,6 +81,37 @@ main{max-width:760px;margin:auto;padding:0 12px}
 .barra-hora .pista{flex:1;background:#F1EAE2;height:16px;border-radius:10px;overflow:hidden}
 .barra-hora .relleno{height:100%;border-radius:10px;background:var(--verde)}
 .barra-hora .numero{width:75px;text-align:right;font-weight:bold;font-size:15px}
+.flujo-estado{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--suave);margin-top:12px}
+.flujo-punto{width:9px;height:9px;border-radius:50%;background:#aaa;flex-shrink:0}
+.flujo-punto.retraso{background:var(--amarillo)}
+.flujo-punto.ok{background:var(--verde)}
+.flujo-punto.aviso{background:var(--amarillo)}
+.flujo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.flujo-celda{background:#FFF9F2;border:1px solid var(--borde);border-radius:16px;padding:15px 12px;min-width:0}
+.flujo-celda .valor{font-size:25px;font-weight:800;margin-top:8px;overflow-wrap:anywhere}
+.flujo-celda .unidad-flujo{font-size:14px;font-weight:600}
+.flujo-celda .detalle{font-size:13px;line-height:1.4;color:var(--suave);margin-top:6px}
+@media(max-width:390px){
+  header{padding:20px 14px 12px}
+  main{padding:0 9px}
+  h1{font-size:27px}
+  .grande{font-size:38px}
+  .indicador{padding:15px 10px}
+  .indicador .valor{font-size:22px}
+  .fila{font-size:14px;gap:8px}
+  .fila strong{font-size:14px}
+  .tarjeta{padding:16px}
+  .tarjeta h2{font-size:18px}
+  .grafica,.grafica-horas{height:320px}
+  nav button{font-size:11px}
+  nav button span{font-size:22px}
+  .flujo-celda{padding:13px 9px}
+  .flujo-celda .valor{font-size:21px}
+}
+@media(min-width:600px){
+  main{padding:0 20px}
+  .indicador .valor{font-size:30px}
+}
 nav{
   position:fixed;bottom:0;left:0;right:0;
   background:rgba(255,255,255,.98);border-top:1px solid var(--borde);
@@ -97,26 +127,6 @@ nav button.activo{background:#FFF0DF;color:#C76A12;font-weight:bold}
 nav button span{display:block;font-size:24px;margin-bottom:4px}
 .pie{text-align:center;font-size:13px;color:var(--suave);padding:18px}
 .mensaje-vacio{font-size:15px;color:var(--suave);padding:14px 0}
-
-@media(max-width:390px){
-  header{padding:20px 14px 12px}
-  main{padding:0 9px}
-  h1{font-size:27px}
-  .grande{font-size:38px}
-  .indicador{padding:15px 10px}
-  .indicador .valor{font-size:22px}
-  .fila{font-size:14px;gap:8px}
-  .fila strong{font-size:14px}
-  .tarjeta{padding:16px}
-  .tarjeta h2{font-size:18px}
-  .grafica,.grafica-horas{height:320px}
-  nav button{font-size:11px}
-  nav button span{font-size:22px}
-}
-@media(min-width:600px){
-  main{padding:0 20px}
-  .indicador .valor{font-size:30px}
-}
 </style>
 </head>
 
@@ -144,6 +154,35 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
   </div>
 
   <div class="tarjeta">
+    <h2>⚡ Flujo de energía · Última lectura</h2>
+    <div class="etiqueta">Potencias comunicadas por APsystems. Los valores se actualizan cuando llega una nueva lectura.</div>
+    <div class="flujo-grid" style="margin-top:14px">
+      <div class="flujo-celda">
+        <div class="etiqueta">☀️ Producción solar</div>
+        <div class="valor naranja" id="flujo-produccion">-- <span class="unidad-flujo">kW</span></div>
+        <div class="detalle">Potencia que generan las placas</div>
+      </div>
+      <div class="flujo-celda">
+        <div class="etiqueta">🏠 Consumo vivienda</div>
+        <div class="valor azul" id="flujo-consumo">-- <span class="unidad-flujo">kW</span></div>
+        <div class="detalle">Potencia utilizada en casa</div>
+      </div>
+      <div class="flujo-celda">
+        <div class="etiqueta">🔋 Autoconsumo directo</div>
+        <div class="valor verde" id="flujo-autoconsumo">-- <span class="unidad-flujo">kW</span></div>
+        <div class="detalle">Solar utilizada directamente en casa (estimación)</div>
+      </div>
+      <div class="flujo-celda">
+        <div class="etiqueta">🔌 Red eléctrica</div>
+        <div class="valor morado" id="flujo-red">--</div>
+        <div class="detalle" id="flujo-red-detalle">Esperando lectura de red</div>
+      </div>
+    </div>
+    <div class="flujo-estado"><span class="flujo-punto" id="flujo-punto"></span><span id="flujo-actualizado">Esperando datos de potencia...</span></div>
+    <div class="nota">La red se interpreta según el signo comunicado por APsystems: positivo = compra de la red; negativo = excedente hacia la red. El autoconsumo directo es una estimación a partir de la producción y el consumo de la misma muestra. No es una lectura independiente del contador.</div>
+  </div>
+
+  <div class="tarjeta">
     <h2>Balance energético de hoy</h2>
     <div class="fila"><span>Consumo de la vivienda</span><strong id="balance-consumo">-- kWh</strong></div>
     <div class="fila"><span>Energía comprada</span><strong id="balance-compra">-- kWh</strong></div>
@@ -153,7 +192,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
 <section class="pantalla" id="pantalla-1">
   <div class="seccion-titulo">📊 Energía acumulada</div>
-
   <div class="tarjeta">
     <h2>Hoy</h2>
     <div class="fila"><span>Producción solar</span><strong class="naranja" id="p2-produccion-hoy">-- kWh</strong></div>
@@ -161,7 +199,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <div class="fila"><span>Compra a la red</span><strong class="azul" id="p2-importacion-hoy">-- kWh</strong></div>
     <div class="fila"><span>Excedentes vertidos</span><strong class="verde" id="p2-excedentes-hoy">-- kWh</strong></div>
   </div>
-
   <div class="tarjeta">
     <h2>Mes actual</h2>
     <div class="fila"><span>Producción solar</span><strong class="naranja" id="p2-produccion-mes">-- kWh</strong></div>
@@ -169,7 +206,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <div class="fila"><span>Compra a la red</span><strong class="azul" id="p2-importacion-mes">-- kWh</strong></div>
     <div class="fila"><span>Excedentes vertidos</span><strong class="verde" id="p2-excedentes-mes">-- kWh</strong></div>
   </div>
-
   <div class="tarjeta">
     <h2>Gráfica 1 · Energía de hoy</h2>
     <div class="etiqueta">Comparación de los cuatro valores diarios, en kWh.</div>
@@ -181,7 +217,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       <span class="leyenda-item"><i class="leyenda-color" style="background:#239B70"></i>Excedentes</span>
     </div>
   </div>
-
   <div class="tarjeta">
     <h2>Gráfica 2 · Producción frente a consumo</h2>
     <div class="etiqueta">Comparación acumulada del mes actual.</div>
@@ -191,7 +226,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       <span class="leyenda-item"><i class="leyenda-color" style="background:#4388D6"></i>Consumo vivienda</span>
     </div>
   </div>
-
   <div class="tarjeta">
     <h2>Gráfica 3 · Energía que entra y sale de la red</h2>
     <div class="etiqueta">Compra y excedentes acumulados durante el mes.</div>
@@ -300,7 +334,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 </nav>
 
 <script>
-const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbwomf-IrmEoUiwWL_as4klcvBZD8AlxL2_TiemfIer9Mxrum6R6IiNoKlLimlkRrl0c/exec';
+const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxD-NfB8a-uVcwVimRQokpXyBNlHgalvlIw29ByAKxc55YEx4W5q1XBWXZqLHb83chA/exec';
 const PRECIO_COMPRA = 0.1689;
 const PRECIO_EXCEDENTES = 0.08;
 
@@ -354,7 +388,6 @@ function normalizarResumen(datos){
   const contenido=respuesta && respuesta.data ? respuesta.data : (respuesta || {});
   const hoy=contenido.today || contenido.today_data || {};
   const mes=contenido.month || contenido.monthly || {};
-
   return {
     produccion_hoy:numero(hoy.produced),
     consumo_hoy:numero(hoy.consumed),
@@ -378,39 +411,27 @@ function dibujarBarras(id,elementos){
   const ctx=canvas.getContext('2d');
   ctx.setTransform(escala,0,0,escala,0,0);
   ctx.clearRect(0,0,ancho,alto);
-
   const validos=elementos.filter(x=>numero(x.valor)!==null);
   if(!validos.length){
     ctx.fillStyle='#788397';ctx.font='16px Arial';
     ctx.fillText('No hay datos disponibles',10,40);
     return;
   }
-
   const margenIzq=Math.min(112,ancho*.34);
   const margenDer=65;
   const inicioX=margenIzq;
   const espacio=Math.max(1,ancho-inicioX-margenDer);
   const maximo=Math.max(...validos.map(x=>Math.max(0,x.valor)),0.01);
   const altoFila=alto/validos.length;
-
   ctx.font='bold 14px Arial';
   validos.forEach((item,i)=>{
     const y=i*altoFila+altoFila/2;
     const longitud=Math.max(0,item.valor)/maximo*espacio;
-    ctx.fillStyle='#26354B';
-    ctx.textAlign='right';
-    ctx.textBaseline='middle';
+    ctx.fillStyle='#26354B';ctx.textAlign='right';ctx.textBaseline='middle';
     ctx.fillText(item.nombre,inicioX-9,y);
-
-    ctx.fillStyle='#F1EAE2';
-    ctx.fillRect(inicioX,y-12,espacio,24);
-
-    ctx.fillStyle=item.color;
-    ctx.fillRect(inicioX,y-12,longitud,24);
-
-    ctx.fillStyle='#26354B';
-    ctx.textAlign='left';
-    ctx.font='bold 13px Arial';
+    ctx.fillStyle='#F1EAE2';ctx.fillRect(inicioX,y-12,espacio,24);
+    ctx.fillStyle=item.color;ctx.fillRect(inicioX,y-12,longitud,24);
+    ctx.fillStyle='#26354B';ctx.textAlign='left';ctx.font='bold 13px Arial';
     ctx.fillText(formato(item.valor),inicioX+espacio+7,y);
     ctx.font='bold 14px Arial';
   });
@@ -427,26 +448,17 @@ function dibujarGraficaHoras(valores){
   const ctx=canvas.getContext('2d');
   ctx.setTransform(escala,0,0,escala,0,0);
   ctx.clearRect(0,0,ancho,alto);
-
   if(!valores.length){
     ctx.fillStyle='#788397';ctx.font='16px Arial';
     ctx.fillText('No hay datos horarios disponibles',10,100);
     return;
   }
-
-  const margenSup=22;
-  const margenInf=38;
+  const margenSup=22,margenInf=38;
   const centro=(alto+margenSup-margenInf)/2;
   const amplitud=(alto-margenSup-margenInf)/2;
   const maximo=Math.max(...valores.map(x=>Math.abs(x.valor)),0.01);
-
-  ctx.strokeStyle='#D9CFC5';
-  ctx.lineWidth=2;
-  ctx.beginPath();
-  ctx.moveTo(0,centro);
-  ctx.lineTo(ancho,centro);
-  ctx.stroke();
-
+  ctx.strokeStyle='#D9CFC5';ctx.lineWidth=2;ctx.beginPath();
+  ctx.moveTo(0,centro);ctx.lineTo(ancho,centro);ctx.stroke();
   const paso=ancho/valores.length;
   valores.forEach((item,i)=>{
     const h=Math.abs(item.valor)/maximo*(amplitud-8);
@@ -455,11 +467,7 @@ function dibujarGraficaHoras(valores){
     ctx.fillStyle=item.valor>=0?'#239B70':'#D95C55';
     ctx.fillRect(x,item.valor>=0?centro-h:centro,w,h);
   });
-
-  ctx.fillStyle='#526176';
-  ctx.font='bold 12px Arial';
-  ctx.textAlign='center';
-  ctx.textBaseline='top';
+  ctx.fillStyle='#526176';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.textBaseline='top';
   valores.forEach((item,i)=>{
     if(i%4===0 || i===valores.length-1){
       const x=i*paso+paso/2;
@@ -470,45 +478,36 @@ function dibujarGraficaHoras(valores){
 
 function actualizarGraficas(datos){
   const v=normalizarResumen(datos);
-
   dibujarBarras('grafica-hoy',[
     {nombre:'Producción',valor:v.produccion_hoy,color:'#F28C28'},
     {nombre:'Consumo',valor:v.consumo_hoy,color:'#4388D6'},
     {nombre:'Compra red',valor:v.importacion_hoy,color:'#8865C5'},
     {nombre:'Excedentes',valor:v.excedentes_hoy,color:'#239B70'}
   ]);
-
   dibujarBarras('grafica-mes',[
     {nombre:'Producción',valor:v.produccion_mes,color:'#F28C28'},
     {nombre:'Consumo',valor:v.consumo_mes,color:'#4388D6'}
   ]);
-
   dibujarBarras('grafica-red',[
     {nombre:'Compra red',valor:v.importacion_mes,color:'#8865C5'},
     {nombre:'Excedentes',valor:v.excedentes_mes,color:'#239B70'}
   ]);
-
   const valores=horasActuales.map((item,i)=>({
-    hora:horaTexto(item,i),
-    valor:valorHora(item)
+    hora:horaTexto(item,i),valor:valorHora(item)
   })).filter(x=>x.valor!==null);
-
   dibujarGraficaHoras(valores);
 }
 
 function actualizarEnergia(datos){
   const v=normalizarResumen(datos);
-
   poner('produccion-hoy',formato(v.produccion_hoy));
   poner('consumo-hoy',formato(v.consumo_hoy)+' kWh');
   poner('excedentes-hoy',formato(v.excedentes_hoy)+' kWh');
   poner('importacion-hoy',formato(v.importacion_hoy)+' kWh');
   poner('produccion-mes',formato(v.produccion_mes)+' kWh');
-
   poner('balance-consumo',formato(v.consumo_hoy)+' kWh');
   poner('balance-compra',formato(v.importacion_hoy)+' kWh');
   poner('balance-vertido',formato(v.excedentes_hoy)+' kWh');
-
   poner('p2-produccion-hoy',formato(v.produccion_hoy)+' kWh');
   poner('p2-consumo-hoy',formato(v.consumo_hoy)+' kWh');
   poner('p2-importacion-hoy',formato(v.importacion_hoy)+' kWh');
@@ -522,16 +521,106 @@ function actualizarEnergia(datos){
   const valor=(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
   poner('coste-hoy',euros(coste));
   poner('valor-excedentes-hoy',euros(valor));
-
   const balance=coste-valor;
   poner('balance-euros',euros(Math.abs(balance)));
   poner('balance-texto',balance>0.005?'Coste neto estimado':balance< -0.005?'Saldo a favor estimado':'Balance equilibrado');
   document.getElementById('balance-euros').className='importe '+(balance>0.005?'rojo':balance< -0.005?'verde':'');
-
   poner('coste-mes',euros((v.importacion_mes||0)*PRECIO_COMPRA));
   poner('valor-excedentes-mes',euros((v.excedentes_mes||0)*PRECIO_EXCEDENTES));
-
   actualizarGraficas(datos);
+}
+
+function obtenerPotenciaActual(datos){
+  const bloque=interpretarContenido(datos.minutario || datos.minute || datos.minutely);
+  const contenido=bloque && bloque.data ? bloque.data : bloque;
+  const potencia=contenido && contenido.power;
+  if(!potencia || !Array.isArray(contenido.time))return null;
+
+  const consumos=potencia.consumed;
+  const redes=potencia.imported_exported;
+  const producciones=potencia.produced;
+  if(!Array.isArray(consumos)||!Array.isArray(redes)||!Array.isArray(producciones))return null;
+
+  const limite=Math.min(contenido.time.length,consumos.length,redes.length,producciones.length);
+  for(let i=limite-1;i>=0;i--){
+    const consumo=numero(consumos[i]);
+    const red=numero(redes[i]);
+    const produccion=numero(producciones[i]);
+    if(consumo===null||red===null||produccion===null)continue;
+    if(consumo<0||produccion<0)continue;
+    return {
+      hora:String(contenido.time[i]),
+      consumo:consumo,
+      red:red,
+      produccion:produccion
+    };
+  }
+  return null;
+}
+
+function convertirHoraLectura(valor){
+  if(!valor)return null;
+  const texto=String(valor);
+  let d=new Date(texto);
+  if(!Number.isNaN(d.getTime()))return d;
+  const m=texto.match(/(\d{1,2}):(\d{2})(?::\d{2})?/);
+  if(m){
+    const ahora=new Date();
+    d=new Date(ahora.getFullYear(),ahora.getMonth(),ahora.getDate(),Number(m[1]),Number(m[2]));
+    return d;
+  }
+  return null;
+}
+
+function actualizarFlujo(datos){
+  const muestra=obtenerPotenciaActual(datos);
+  const punto=document.getElementById('flujo-punto');
+  punto.className='flujo-punto';
+  if(!muestra){
+    poner('flujo-produccion','-- kW');
+    poner('flujo-consumo','-- kW');
+    poner('flujo-autoconsumo','-- kW');
+    poner('flujo-red','--');
+    poner('flujo-red-detalle','No hay una lectura válida de potencia');
+    poner('flujo-actualizado','APsystems no ha facilitado una muestra utilizable.');
+    return;
+  }
+
+  const produccion=muestra.produccion/1000;
+  const consumo=muestra.consumo/1000;
+  const red=muestra.red/1000;
+  const autoconsumo=Math.min(produccion,consumo);
+
+  poner('flujo-produccion',formato(produccion,2)+' kW');
+  poner('flujo-consumo',formato(consumo,2)+' kW');
+  poner('flujo-autoconsumo',formato(autoconsumo,2)+' kW');
+
+  if(red>0.03){
+    poner('flujo-red',formato(red,2)+' kW');
+    poner('flujo-red-detalle','Comprando energía de la red');
+  }else if(red< -0.03){
+    poner('flujo-red',formato(Math.abs(red),2)+' kW');
+    poner('flujo-red-detalle','Vertiendo excedentes a la red');
+  }else{
+    poner('flujo-red','0,00 kW');
+    poner('flujo-red-detalle','Intercambio prácticamente nulo');
+  }
+
+  const fecha=convertirHoraLectura(muestra.hora);
+  if(fecha){
+    const minutos=Math.max(0,Math.round((Date.now()-fecha.getTime())/60000));
+    const hora=fecha.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    if(minutos>15){
+      punto.classList.add('retraso');
+      poner('flujo-actualizado','Última muestra: '+hora+' · Hace '+minutos+' min. Lectura atrasada.');
+    }else{
+      punto.classList.add('ok');
+      poner('flujo-actualizado','Última muestra: '+hora+' · Hace '+minutos+' min.');
+    }
+  }else{
+    punto.classList.add('retraso');
+    poner('flujo-actualizado','Última muestra recibida: '+muestra.hora);
+  }
 }
 
 function actualizarFactura(f){
@@ -543,7 +632,6 @@ function actualizarFactura(f){
     poner('factura-mensaje','Comprueba que Código.gs esté desplegado con la versión que devuelve datos.factura.');
     return;
   }
-
   const total=numero(buscar(f,['total_estimado','total_despues_compensacion','total']));
   const energia=numero(buscar(f,['coste_energia']));
   const potencia=numero(buscar(f,['potencia']));
@@ -558,7 +646,6 @@ function actualizarFactura(f){
   const descuento=numero(buscar(f,['descuento_excedentes_estimado']));
   const saldo=numero(buscar(f,['saldo_excedentes_estimado']));
   const despues=numero(buscar(f,['total_despues_compensacion','total_estimado']));
-
   poner('factura-total',total===null?'--':formato(total));
   poner('factura-energia',euros(energia));
   poner('factura-potencia',euros(potencia));
@@ -580,20 +667,13 @@ function actualizarFactura(f){
 function extraerHoraDatos(datos){
   const respuesta=interpretarContenido(datos.horario || datos.hourly || datos.hours);
   const contenido=respuesta && respuesta.data ? respuesta.data : respuesta;
-
-  if(!contenido || !Array.isArray(contenido.time) || !Array.isArray(contenido.consumed)){
-    return [];
-  }
-
+  if(!contenido || !Array.isArray(contenido.time) || !Array.isArray(contenido.consumed))return [];
   return contenido.time.map((hora,i)=>({
     time:String(hora).padStart(2,'0')+':00',
     consumed:numero(contenido.consumed[i])
   })).filter(item=>item.consumed!==null);
 }
-
-function valorHora(item){
-  return numero(item.consumed);
-}
+function valorHora(item){return numero(item.consumed);}
 function horaTexto(item,i){
   return String(buscar(item,['hour','time','datetime','date','hora','timestamp']) ?? (i+':00')).slice(0,16);
 }
@@ -603,10 +683,8 @@ function actualizarDetective(horas,datos){
   const valores=horasActuales.map((item,i)=>({hora:horaTexto(item,i),valor:valorHora(item)})).filter(x=>x.valor!==null);
   const positivos=valores.filter(x=>x.valor>0);
   const negativos=valores.filter(x=>x.valor<0);
-
   poner('detective-positivo',formato(positivos.reduce((s,x)=>s+x.valor,0)));
   poner('detective-negativo',formato(negativos.reduce((s,x)=>s+x.valor,0)));
-
   const pico=valores.reduce((a,b)=>!a || Math.abs(b.valor)>Math.abs(a.valor)?b:a,null);
   if(pico){
     poner('detective-pico',formato(Math.abs(pico.valor)));
@@ -615,7 +693,6 @@ function actualizarDetective(horas,datos){
     poner('detective-pico','--');
     poner('detective-pico-hora','No hay lecturas horarias disponibles');
   }
-
   const ranking=positivos.slice().sort((a,b)=>b.valor-a.valor).slice(0,5);
   const cont=document.getElementById('ranking-horas');
   if(!ranking.length){
@@ -629,7 +706,6 @@ function actualizarDetective(horas,datos){
         <span class="numero">${formato(x.valor)}</span>
       </div>`).join('');
   }
-
   dibujarGraficaHoras(valores);
 }
 
@@ -637,47 +713,39 @@ function cargarDatos(){
   const callback='apsCallback_'+Date.now()+'_'+Math.floor(Math.random()*10000);
   const script=document.createElement('script');
   let terminado=false;
-
   const temporizador=setTimeout(()=>{
     if(terminado)return;
     terminado=true;
     limpiar();
     actualizarEstado(false,'Tiempo de espera agotado al consultar APsystems');
   },30000);
-
   function limpiar(){
     clearTimeout(temporizador);
     if(script.parentNode)script.parentNode.removeChild(script);
     try{delete window[callback]}catch(e){window[callback]=undefined}
   }
-
   window[callback]=function(datos){
     if(terminado)return;
     terminado=true;
     limpiar();
-
     if(!datos || datos.error){
       actualizarEstado(false,'El servidor ha devuelto un error');
       return;
     }
-
     datosActuales=datos;
     actualizarEnergia(datos);
+    actualizarFlujo(datos);
     actualizarFactura(datos.factura);
-
     const horas=extraerHoraDatos(datos);
     actualizarDetective(horas,datos);
-
     actualizarEstado(true,'Datos recibidos · '+new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}));
   };
-
   script.onerror=function(){
     if(terminado)return;
     terminado=true;
     limpiar();
     actualizarEstado(false,'No se ha podido conectar con Apps Script');
   };
-
   script.src=URL_APPS_SCRIPT+'?callback='+callback+'&t='+Date.now();
   document.body.appendChild(script);
 }
@@ -687,10 +755,7 @@ document.querySelectorAll('nav button').forEach(btn=>{
     const n=Number(btn.dataset.pantalla);
     document.querySelectorAll('.pantalla').forEach((p,i)=>p.classList.toggle('activa',i===n));
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('activo',b===btn));
-
-    if(datosActuales){
-      setTimeout(()=>actualizarGraficas(datosActuales),50);
-    }
+    if(datosActuales)setTimeout(()=>actualizarGraficas(datosActuales),50);
   });
 });
 
@@ -698,7 +763,6 @@ let inicioX=0;
 document.addEventListener('touchstart',e=>{
   inicioX=e.changedTouches[0].screenX;
 },{passive:true});
-
 document.addEventListener('touchend',e=>{
   const diferencia=e.changedTouches[0].screenX-inicioX;
   if(Math.abs(diferencia)<80)return;
@@ -709,14 +773,11 @@ document.addEventListener('touchend',e=>{
 
 cargarDatos();
 setInterval(cargarDatos,300000);
-
 window.addEventListener('resize',()=>{
-  if(datosActuales){
-    actualizarGraficas(datosActuales);
-  }
+  if(datosActuales)actualizarGraficas(datosActuales);
 });
 </script>
-  <script>
+<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js')
@@ -726,3 +787,4 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
