@@ -593,6 +593,7 @@ function convertirHoraLectura(valor){
   return null;
 }
 
+
 function actualizarFlujo(datos){
   const muestra=obtenerPotenciaActual(datos);
   const punto=document.getElementById('flujo-punto');
@@ -645,9 +646,10 @@ function actualizarFlujo(datos){
   }
 
   const produccion=muestra.produccion;
-  const consumo=muestra.consumo;
+  const consumoOriginal=muestra.consumo;
   const red=muestra.red;
 
+  // Mostrar producción solar
   if(produccion!==null && produccion>=0){
     poner(
       'flujo-produccion',
@@ -657,17 +659,41 @@ function actualizarFlujo(datos){
     poner('flujo-produccion','-- kW');
   }
 
+  // Consumo de vivienda
+  let consumo=consumoOriginal;
+  let consumoEstimado=false;
+
+  // Si prácticamente no hay producción y estamos comprando
+  // electricidad, estimamos el consumo con la potencia de red.
+  if(
+    (consumo===null || consumo<0) &&
+    produccion!==null &&
+    produccion>=0 &&
+    produccion<=30 &&
+    red!==null &&
+    red< -30
+  ){
+    consumo=Math.abs(red);
+    consumoEstimado=true;
+  }
+
   if(consumo!==null && consumo>=0){
     poner(
       'flujo-consumo',
-      formato(consumo/1000,2)+' kW'
+      formato(consumo/1000,2)+' kW'+
+      (consumoEstimado?' (estimado)':'')
     );
   }else{
     poner('flujo-consumo','-- kW');
   }
 
-  if(produccion!==null && produccion>=0 &&
-     consumo!==null && consumo>=0){
+  // Autoconsumo directo
+  if(produccion!==null && produccion>=0 && produccion<=30){
+    poner('flujo-autoconsumo','0,00 kW');
+  }else if(
+    produccion!==null && produccion>=0 &&
+    consumo!==null && consumo>=0
+  ){
     const autoconsumo=Math.min(produccion,consumo);
     poner(
       'flujo-autoconsumo',
@@ -677,26 +703,27 @@ function actualizarFlujo(datos){
     poner('flujo-autoconsumo','-- kW');
   }
 
- if(red!==null){
-  const potenciaRed=red/1000;
+  // Sentido de intercambio con la red
+  if(red!==null){
+    const potenciaRed=red/1000;
 
-  if(potenciaRed < -0.03){
-    poner('flujo-red',formato(Math.abs(potenciaRed),2)+' kW');
-    poner('flujo-red-detalle','Comprando energía de la red');
+    if(potenciaRed < -0.03){
+      poner('flujo-red',formato(Math.abs(potenciaRed),2)+' kW');
+      poner('flujo-red-detalle','Comprando energía de la red');
 
-  }else if(potenciaRed > 0.03){
-    poner('flujo-red',formato(potenciaRed,2)+' kW');
-    poner('flujo-red-detalle','Vertiendo excedentes a la red');
+    }else if(potenciaRed > 0.03){
+      poner('flujo-red',formato(potenciaRed,2)+' kW');
+      poner('flujo-red-detalle','Vertiendo excedentes a la red');
+
+    }else{
+      poner('flujo-red','0,00 kW');
+      poner('flujo-red-detalle','Intercambio prácticamente nulo');
+    }
 
   }else{
-    poner('flujo-red','0,00 kW');
-    poner('flujo-red-detalle','Intercambio prácticamente nulo');
+    poner('flujo-red','--');
+    poner('flujo-red-detalle','No hay lectura válida de intercambio con la red');
   }
-
-}else{
-  poner('flujo-red','--');
-  poner('flujo-red-detalle','No hay lectura válida de intercambio con la red');
-}
 
   punto.classList.add('ok');
 
@@ -706,6 +733,7 @@ function actualizarFlujo(datos){
     Math.max(0,minutos)+' min.'
   );
 }
+
 
 
 function actualizarFactura(f){
