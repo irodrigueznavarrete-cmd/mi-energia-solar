@@ -677,23 +677,26 @@ function actualizarFlujo(datos){
     poner('flujo-autoconsumo','-- kW');
   }
 
-  if(red!==null){
-    const potenciaRed=red/1000;
+ if(red!==null){
+  const potenciaRed=red/1000;
 
-    if(potenciaRed>0.03){
-      poner('flujo-red',formato(potenciaRed,2)+' kW');
-      poner('flujo-red-detalle','Comprando energía de la red');
-    }else if(potenciaRed< -0.03){
-      poner('flujo-red',formato(Math.abs(potenciaRed),2)+' kW');
-      poner('flujo-red-detalle','Vertiendo excedentes a la red');
-    }else{
-      poner('flujo-red','0,00 kW');
-      poner('flujo-red-detalle','Intercambio prácticamente nulo');
-    }
+  if(potenciaRed < -0.03){
+    poner('flujo-red',formato(Math.abs(potenciaRed),2)+' kW');
+    poner('flujo-red-detalle','Comprando energía de la red');
+
+  }else if(potenciaRed > 0.03){
+    poner('flujo-red',formato(potenciaRed,2)+' kW');
+    poner('flujo-red-detalle','Vertiendo excedentes a la red');
+
   }else{
-    poner('flujo-red','--');
-    poner('flujo-red-detalle','No hay lectura válida de intercambio con la red');
+    poner('flujo-red','0,00 kW');
+    poner('flujo-red-detalle','Intercambio prácticamente nulo');
   }
+
+}else{
+  poner('flujo-red','--');
+  poner('flujo-red-detalle','No hay lectura válida de intercambio con la red');
+}
 
   punto.classList.add('ok');
 
