@@ -383,22 +383,32 @@ function interpretarContenido(bloque){
   return bloque;
 }
 
+
 function normalizarResumen(datos){
   const respuesta=interpretarContenido(datos.resumen || datos.summary);
   const contenido=respuesta && respuesta.data ? respuesta.data : (respuesta || {});
   const hoy=contenido.today || contenido.today_data || {};
   const mes=contenido.month || contenido.monthly || {};
+
+  const produccionHoy=Math.max(0,numero(hoy.produced) || 0);
+  const consumoHoy=Math.abs(numero(hoy.consumed) || 0);
+  const excedentesHoy=Math.min(
+    produccionHoy,
+    Math.max(0,numero(hoy.exported) || 0)
+  );
+
   return {
-    produccion_hoy:numero(hoy.produced),
-    consumo_hoy:numero(hoy.consumed),
-    importacion_hoy:numero(hoy.imported),
-    excedentes_hoy:numero(hoy.exported),
+    produccion_hoy:produccionHoy,
+    consumo_hoy:consumoHoy,
+    importacion_hoy:Math.max(0,numero(hoy.imported) || 0),
+    excedentes_hoy:excedentesHoy,
     produccion_mes:numero(mes.produced),
     consumo_mes:numero(mes.consumed),
     importacion_mes:numero(mes.imported),
     excedentes_mes:numero(mes.exported)
   };
 }
+
 
 function dibujarBarras(id,elementos){
   const canvas=document.getElementById(id);
