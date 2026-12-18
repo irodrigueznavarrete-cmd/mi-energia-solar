@@ -478,11 +478,15 @@ function normalizarResumen(datos){
   console.log('DATOS ORIGINALES APsystems:', JSON.stringify(hoy));
   const produccionHoy=Math.max(0,numero(hoy.produced) || 0);
   const consumoHoy=Math.abs(numero(hoy.consumed) || 0);
-  poner('eco-mensaje-config',
-  'APsystems original: Producción '+hoy.produced+
+poner('eco-mensaje-config',
+  'HOY: Producción '+hoy.produced+
   ' | Consumo '+hoy.consumed+
   ' | Exportación '+hoy.exported+
-  ' | Importación '+hoy.imported
+  ' | Importación '+hoy.imported+
+  ' || MES: Producción '+mes.produced+
+  ' | Consumo '+mes.consumed+
+  ' | Exportación '+mes.exported+
+  ' | Importación '+mes.imported
 );
   const excedentesHoy=Math.min(
     produccionHoy,
