@@ -644,6 +644,7 @@ function actualizarEconomia(v){
     produccionHoy,
     Math.max(0, Number(v.excedentes_hoy) || 0)
   );
+  const importacionHoy = Math.max(0, Number(v.importacion_hoy) || 0);
   poner('eco-mensaje-config', 'Comprobación: Producción '+produccionHoy.toFixed(2)+' kWh | Consumo '+consumoHoy.toFixed(2)+' kWh | Excedentes '+excedentesHoy.toFixed(2)+' kWh | Importación '+importacionHoy.toFixed(2)+' kWh');
 
   const autoconsumoHoy = Math.min(
