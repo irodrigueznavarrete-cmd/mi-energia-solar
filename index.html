@@ -613,7 +613,7 @@ function actualizarEnergia(datos){
   poner('p2-excedentes-mes',formato(v.excedentes_mes)+' kWh');
 
   const coste=(v.importacion_hoy||0)*PRECIO_COMPRA;
-  const valor=actualizarEconomia(v);(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
+  const valor=(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
   poner('coste-hoy',euros(coste));
   poner('valor-excedentes-hoy',euros(valor));
   const balance=coste-valor;
