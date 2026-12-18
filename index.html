@@ -636,7 +636,7 @@ function actualizarEconomia(v){
   const precioExcedentes = obtenerValorEco('eco-precio-excedentes', 'precioExcedentes', 0.05);
   const cuotaBateria = obtenerValorEco('eco-cuota-bateria', 'cuotaBateria', 1.99);
   const saldoBateria = obtenerValorEco('eco-saldo-config', 'saldoBateria', 17.25);
-
+  alert('La función actualizarEconomia se está ejecutando');
   // Datos diarios
   const produccionHoy = Math.max(0, Number(v.produccion_hoy) || 0);
   const consumoHoy = Math.max(0, Number(v.consumo_hoy) || 0);
