@@ -477,6 +477,12 @@ function normalizarResumen(datos){
 
   const produccionHoy=Math.max(0,numero(hoy.produced) || 0);
   const consumoHoy=Math.abs(numero(hoy.consumed) || 0);
+  poner('eco-mensaje-config',
+  'APsystems original: Producción '+hoy.produced+
+  ' | Consumo '+hoy.consumed+
+  ' | Exportación '+hoy.exported+
+  ' | Importación '+hoy.imported
+);
   const excedentesHoy=Math.min(
     produccionHoy,
     Math.max(0,numero(hoy.exported) || 0)
