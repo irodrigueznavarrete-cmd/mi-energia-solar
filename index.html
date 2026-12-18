@@ -179,7 +179,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       </div>
     </div>
     <div class="flujo-estado"><span class="flujo-punto" id="flujo-punto"></span><span id="flujo-actualizado">Esperando datos de potencia...</span></div>
-    <div class="nota">La red se interpreta según el signo comunicado por APsystems: positivo = compra de la red; negativo = excedente hacia la red. El autoconsumo directo es una estimación a partir de la producción y el consumo de la misma muestra. No es una lectura independiente del contador.</div>
+    <div class="nota">La red se interpreta según el signo comunicado por APsystems: negativo = compra de la red; positivo = excedente hacia la red. El autoconsumo directo se estima a partir de la producción solar y el intercambio con la red. No es una lectura independiente del contador.</div>
   </div>
 
   <div class="tarjeta">
@@ -669,30 +669,43 @@ function actualizarFlujo(datos){
     poner('flujo-produccion','-- kW');
   }
 
-  // Consumo de vivienda
-  // Consumo de vivienda
-  let consumo=consumoOriginal;
+  // Consumo estimado a partir del balance de potencia.
+  // En esta instalación no hay batería física:
+  // consumo de vivienda = autoconsumo solar + compra a la red.
+  let consumo=null;
+  let autoconsumo=null;
   let consumoEstimado=false;
 
-  // APsystems puede comunicar el consumo con signo negativo.
-  // Para mostrar la potencia real de la vivienda usamos su valor absoluto.
-  if(consumo!==null && consumo<0){
-    consumo=Math.abs(consumo);
-  }
-
-  // Si falta el dato de consumo, lo estimamos usando la red y la producción.
-  if((consumo===null || consumo===0) && red!==null){
+  if(produccion!==null && produccion>=0 && red!==null){
     if(red < -30){
-      // Compra a la red: consumo = compra + producción aprovechada.
-      consumo=Math.abs(red)+Math.max(0,produccion || 0);
+      // Signo negativo: compra a la red.
+      const compra=Math.abs(red);
+      autoconsumo=produccion;
+      consumo=produccion+compra;
       consumoEstimado=true;
-    }else if(red > 30 && produccion!==null){
-      // Vertido a la red: consumo = producción - excedentes.
-      consumo=Math.max(0,produccion-red);
+
+    }else if(red > 30){
+      // Signo positivo: excedentes hacia la red.
+      const excedente=red;
+      consumo=Math.max(0,produccion-excedente);
+      autoconsumo=consumo;
       consumoEstimado=true;
+
+    }else{
+      // Intercambio prácticamente nulo: la producción cubre el consumo.
+      consumo=produccion;
+      autoconsumo=produccion;
+      consumoEstimado=true;
+    }
+  }else if(consumoOriginal!==null){
+    // Respaldo: si no hay lectura de red, usar el contador de consumo.
+    consumo=Math.abs(consumoOriginal);
+    if(produccion!==null && produccion>=0){
+      autoconsumo=Math.min(produccion,consumo);
     }
   }
 
+  // Mostrar consumo de la vivienda.
   if(consumo!==null && consumo>=0){
     poner(
       'flujo-consumo',
@@ -703,23 +716,14 @@ function actualizarFlujo(datos){
     poner('flujo-consumo','-- kW');
   }
 
-  // Autoconsumo directo
-  if(produccion!==null && produccion>=0 && produccion<=30){
-    poner('flujo-autoconsumo','0,00 kW');
-  }else if(
-    produccion!==null && produccion>=0 &&
-    consumo!==null && consumo>=0
-  ){
-    const autoconsumo=Math.min(produccion,consumo);
-    poner(
-      'flujo-autoconsumo',
-      formato(autoconsumo/1000,2)+' kW'
-    );
+  // Mostrar autoconsumo solar directo.
+  if(autoconsumo!==null && autoconsumo>=0){
+    poner('flujo-autoconsumo',formato(autoconsumo/1000,2)+' kW');
   }else{
     poner('flujo-autoconsumo','-- kW');
   }
 
-  // Sentido de intercambio con la red
+  // Sentido de intercambio con la red.
   if(red!==null){
     const potenciaRed=red/1000;
 
@@ -916,4 +920,5 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
 
