@@ -613,7 +613,7 @@ function actualizarEnergia(datos){
   poner('p2-excedentes-mes',formato(v.excedentes_mes)+' kWh');
 
   const coste=(v.importacion_hoy||0)*PRECIO_COMPRA;
-  const valor=(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
+  const valor=actualizarEconomia(v);(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
   poner('coste-hoy',euros(coste));
   poner('valor-excedentes-hoy',euros(valor));
   const balance=coste-valor;
@@ -622,7 +622,107 @@ function actualizarEnergia(datos){
   document.getElementById('balance-euros').className='importe '+(balance>0.005?'rojo':balance< -0.005?'verde':'');
   poner('coste-mes',euros((v.importacion_mes||0)*PRECIO_COMPRA));
   poner('valor-excedentes-mes',euros((v.excedentes_mes||0)*PRECIO_EXCEDENTES));
+  actualizarEconomia(v);
   actualizarGraficas(datos);
+}
+
+function actualizarEconomia(v){
+
+  const precioCompra = obtenerValorEco('eco-precio-compra', 'precioCompra', 0.1689);
+  const precioExcedentes = obtenerValorEco('eco-precio-excedentes', 'precioExcedentes', 0.05);
+  const cuotaBateria = obtenerValorEco('eco-cuota-bateria', 'cuotaBateria', 1.99);
+  const saldoBateria = obtenerValorEco('eco-saldo-config', 'saldoBateria', 17.25);
+
+  // Datos diarios
+  const produccionHoy = Math.max(0, Number(v.produccion_hoy) || 0);
+  const consumoHoy = Math.max(0, Number(v.consumo_hoy) || 0);
+  const excedentesHoy = Math.min(
+    produccionHoy,
+    Math.max(0, Number(v.excedentes_hoy) || 0)
+  );
+  const importacionHoy = Math.max(0, Number(v.importacion_hoy) || 0);
+
+  const autoconsumoHoy = Math.min(
+    consumoHoy,
+    Math.max(0, produccionHoy - excedentesHoy)
+  );
+
+  const ahorroHoy = autoconsumoHoy * precioCompra;
+  const valorHoy = excedentesHoy * precioExcedentes;
+  const costeHoy = importacionHoy * precioCompra;
+  const balanceHoy = ahorroHoy + valorHoy - costeHoy;
+
+  poner('eco-ahorro-hoy', euros(ahorroHoy));
+  poner('eco-excedentes-hoy', euros(valorHoy));
+  poner('eco-compra-hoy', euros(costeHoy));
+  poner('eco-balance-hoy', euros(balanceHoy));
+
+  // Datos acumulados del mes
+  const produccionMes = Math.max(0, Number(v.produccion_mes) || 0);
+  const consumoMes = Math.max(0, Number(v.consumo_mes) || 0);
+  const excedentesMes = Math.min(
+    produccionMes,
+    Math.max(0, Number(v.excedentes_mes) || 0)
+  );
+  const importacionMes = Math.max(0, Number(v.importacion_mes) || 0);
+
+  const autoconsumoMes = Math.min(
+    consumoMes,
+    Math.max(0, produccionMes - excedentesMes)
+  );
+
+  const ahorroMes = autoconsumoMes * precioCompra;
+  const valorMes = excedentesMes * precioExcedentes;
+  const costeMes = importacionMes * precioCompra;
+  const balanceMes = ahorroMes + valorMes - costeMes - cuotaBateria;
+
+  poner('eco-ahorro-mes', euros(ahorroMes));
+  poner('eco-excedentes-mes', euros(valorMes));
+  poner('eco-compra-mes', euros(costeMes));
+  poner('eco-balance-mes', euros(balanceMes));
+  poner('eco-saldo-bateria', euros(saldoBateria));
+}
+
+function obtenerValorEco(id, clave, defecto){
+  const campo = document.getElementById(id);
+  const guardado = localStorage.getItem('economia_' + clave);
+
+  let valor = guardado !== null ? numero(guardado) :
+    (campo ? numero(campo.value) : null);
+
+  if(valor === null || valor < 0) valor = defecto;
+
+  if(campo) campo.value = valor;
+
+  return valor;
+}
+
+function guardarConfiguracionEconomica(){
+
+  const campos = [
+    ['eco-precio-compra', 'precioCompra'],
+    ['eco-precio-excedentes', 'precioExcedentes'],
+    ['eco-cuota-bateria', 'cuotaBateria'],
+    ['eco-saldo-config', 'saldoBateria']
+  ];
+
+  for(const [id, clave] of campos){
+    const campo = document.getElementById(id);
+    const valor = campo ? numero(campo.value) : null;
+
+    if(valor === null || valor < 0){
+      poner('eco-mensaje-config', 'Revisa los valores: deben ser números iguales o superiores a cero.');
+      return;
+    }
+
+    localStorage.setItem('economia_' + clave, String(valor));
+  }
+
+  poner('eco-mensaje-config', 'Configuración guardada correctamente.');
+
+  if(datosActuales){
+    actualizarEnergia(datosActuales);
+  }
 }
 
 
