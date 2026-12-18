@@ -322,6 +322,90 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
   </div>
 </section>
 
+  <!-- PANTALLA 6: MI ECONOMÍA SOLAR -->
+<section id="pantalla-economia" class="pantalla">
+
+  <div class="seccion-titulo">💶 Mi economía solar</div>
+
+  <div class="tarjeta">
+    <h2>Resumen económico de hoy</h2>
+    <div class="dos">
+      <div class="indicador">
+        <div class="etiqueta">Ahorro por autoconsumo</div>
+        <div class="valor verde" id="eco-ahorro-hoy">-- €</div>
+      </div>
+      <div class="indicador">
+        <div class="etiqueta">Valor de excedentes</div>
+        <div class="valor verde" id="eco-excedentes-hoy">-- €</div>
+      </div>
+    </div>
+    <div class="dos">
+      <div class="indicador">
+        <div class="etiqueta">Coste energía comprada</div>
+        <div class="valor rojo" id="eco-compra-hoy">-- €</div>
+      </div>
+      <div class="indicador">
+        <div class="etiqueta">Balance económico diario</div>
+        <div class="valor verde" id="eco-balance-hoy">-- €</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Acumulado del mes</h2>
+    <div class="dos">
+      <div class="indicador">
+        <div class="etiqueta">Ahorro por autoconsumo</div>
+        <div class="valor verde" id="eco-ahorro-mes">-- €</div>
+      </div>
+      <div class="indicador">
+        <div class="etiqueta">Valor de excedentes</div>
+        <div class="valor verde" id="eco-excedentes-mes">-- €</div>
+      </div>
+    </div>
+    <div class="dos">
+      <div class="indicador">
+        <div class="etiqueta">Coste energía comprada</div>
+        <div class="valor rojo" id="eco-compra-mes">-- €</div>
+      </div>
+      <div class="indicador">
+        <div class="etiqueta">Balance económico mensual</div>
+        <div class="valor verde" id="eco-balance-mes">-- €</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Mi batería virtual</h2>
+    <div class="grande verde" id="eco-saldo-bateria">17,25 €</div>
+    <div class="etiqueta">Saldo disponible indicado por ti</div>
+    <div class="nota">El saldo de la batería virtual es dinero acumulado, no energía almacenada.</div>
+  </div>
+
+  <div class="tarjeta">
+    <h2>Configuración económica</h2>
+
+    <label class="etiqueta" for="eco-precio-compra">Precio de compra (€/kWh)</label>
+    <input id="eco-precio-compra" type="number" step="0.0001" value="0.1689">
+
+    <label class="etiqueta" for="eco-precio-excedentes">Precio de excedentes (€/kWh)</label>
+    <input id="eco-precio-excedentes" type="number" step="0.01" value="0.05">
+
+    <label class="etiqueta" for="eco-cuota-bateria">Cuota mensual batería virtual (€)</label>
+    <input id="eco-cuota-bateria" type="number" step="0.01" value="1.99">
+
+    <label class="etiqueta" for="eco-saldo-config">Saldo actual batería virtual (€)</label>
+    <input id="eco-saldo-config" type="number" step="0.01" value="17.25">
+
+    <button onclick="guardarConfiguracionEconomica()">Guardar configuración</button>
+    <div id="eco-mensaje-config" class="nota">Puedes modificar estos valores cuando cambies de compañía.</div>
+  </div>
+
+  <div class="nota">
+    Los importes son estimaciones orientativas. Los precios iniciales son referencias de cálculo y no confirman las condiciones de tu contrato.
+  </div>
+
+</section>
 <div class="pie">Datos procedentes de APsystems EMA · Actualización automática cada 5 minutos</div>
 </main>
 
@@ -331,6 +415,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
   <button data-pantalla="2"><span>💶</span>Ahorro</button>
   <button data-pantalla="3"><span>🧾</span>Factura</button>
   <button data-pantalla="4"><span>🔎</span>Detective</button>
+  <button data-pantalla="5"><span>💰</span>Economía</button>
 </nav>
 
 <script>
