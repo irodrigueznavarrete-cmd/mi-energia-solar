@@ -573,6 +573,10 @@ function dibujarGraficaHoras(valores){
 
 function actualizarGraficas(datos){
   const v=normalizarResumen(datos);
+  console.log('PRODUCCIÓN:', v.produccion_hoy);
+  console.log('CONSUMO:', v.consumo_hoy);
+  console.log('IMPORTACIÓN:', v.importacion_hoy);
+  console.log('EXCEDENTES:', v.excedentes_hoy);
   dibujarBarras('grafica-hoy',[
     {nombre:'Producción',valor:v.produccion_hoy,color:'#F28C28'},
     {nombre:'Consumo',valor:v.consumo_hoy,color:'#4388D6'},
