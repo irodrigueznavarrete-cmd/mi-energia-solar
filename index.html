@@ -670,21 +670,27 @@ function actualizarFlujo(datos){
   }
 
   // Consumo de vivienda
+  // Consumo de vivienda
   let consumo=consumoOriginal;
   let consumoEstimado=false;
 
-  // Si prácticamente no hay producción y estamos comprando
-  // electricidad, estimamos el consumo con la potencia de red.
-  if(
-    (consumo===null || consumo<0) &&
-    produccion!==null &&
-    produccion>=0 &&
-    produccion<=30 &&
-    red!==null &&
-    red< -30
-  ){
-    consumo=Math.abs(red);
-    consumoEstimado=true;
+  // APsystems puede comunicar el consumo con signo negativo.
+  // Para mostrar la potencia real de la vivienda usamos su valor absoluto.
+  if(consumo!==null && consumo<0){
+    consumo=Math.abs(consumo);
+  }
+
+  // Si falta el dato de consumo, lo estimamos usando la red y la producción.
+  if((consumo===null || consumo===0) && red!==null){
+    if(red < -30){
+      // Compra a la red: consumo = compra + producción aprovechada.
+      consumo=Math.abs(red)+Math.max(0,produccion || 0);
+      consumoEstimado=true;
+    }else if(red > 30 && produccion!==null){
+      // Vertido a la red: consumo = producción - excedentes.
+      consumo=Math.max(0,produccion-red);
+      consumoEstimado=true;
+    }
   }
 
   if(consumo!==null && consumo>=0){
