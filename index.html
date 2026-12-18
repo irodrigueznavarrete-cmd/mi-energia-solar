@@ -645,6 +645,10 @@ function actualizarEconomia(v){
     Math.max(0, Number(v.excedentes_hoy) || 0)
   );
   const importacionHoy = Math.max(0, Number(v.importacion_hoy) || 0);
+  console.log('ECONOMÍA - Producción:', produccionHoy);
+console.log('ECONOMÍA - Consumo:', consumoHoy);
+console.log('ECONOMÍA - Excedentes:', excedentesHoy);
+console.log('ECONOMÍA - Importación:', importacionHoy);
 
   const autoconsumoHoy = Math.min(
     consumoHoy,
