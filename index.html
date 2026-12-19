@@ -182,12 +182,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <div class="nota">La red se interpreta según el signo comunicado por APsystems: negativo = compra de la red; positivo = excedente hacia la red. El autoconsumo directo se estima a partir de la producción solar y el intercambio con la red. No es una lectura independiente del contador.</div>
   </div>
 
-  <div class="tarjeta">
-    <h2>Balance energético de hoy</h2>
-    <div class="fila"><span>Consumo de la vivienda</span><strong id="balance-consumo">-- kWh</strong></div>
-    <div class="fila"><span>Energía comprada</span><strong id="balance-compra">-- kWh</strong></div>
-    <div class="fila"><span>Energía vertida a la red</span><strong id="balance-vertido">-- kWh</strong></div>
-  </div>
+  
 </section>
 
 <section class="pantalla" id="pantalla-1">
@@ -474,20 +469,8 @@ function normalizarResumen(datos){
   const contenido=respuesta && respuesta.data ? respuesta.data : (respuesta || {});
   const hoy=contenido.today || contenido.today_data || {};
   const mes=contenido.month || contenido.monthly || {};
-  console.log('DATOS ORIGINALES DEL MES:', JSON.stringify(mes));
-  console.log('DATOS ORIGINALES APsystems:', JSON.stringify(hoy));
   const produccionHoy=Math.max(0,numero(hoy.produced) || 0);
   const consumoHoy=Math.abs(numero(hoy.consumed) || 0);
-poner('eco-mensaje-config',
-  'HOY: Producción '+hoy.produced+
-  ' | Consumo '+hoy.consumed+
-  ' | Exportación '+hoy.exported+
-  ' | Importación '+hoy.imported+
-  ' || MES: Producción '+mes.produced+
-  ' | Consumo '+mes.consumed+
-  ' | Exportación '+mes.exported+
-  ' | Importación '+mes.imported
-);
   const excedentesHoy=Math.min(
     produccionHoy,
     Math.max(0,numero(hoy.exported) || 0)
@@ -582,12 +565,8 @@ function dibujarGraficaHoras(valores){
   });
 }
 
-function actualizarGraficas(datos){
-  const v=normalizarResumen(datos);
-  console.log('PRODUCCIÓN:', v.produccion_hoy);
-  console.log('CONSUMO:', v.consumo_hoy);
-  console.log('IMPORTACIÓN:', v.importacion_hoy);
-  console.log('EXCEDENTES:', v.excedentes_hoy);
+function actualizarGraficas(datos,vNormalizado){
+  const v=vNormalizado || normalizarResumen(datos);
   dibujarBarras('grafica-hoy',[
     {nombre:'Producción',valor:v.produccion_hoy,color:'#F28C28'},
     {nombre:'Consumo',valor:v.consumo_hoy,color:'#4388D6'},
@@ -608,6 +587,29 @@ function actualizarGraficas(datos){
   dibujarGraficaHoras(valores);
 }
 
+function calcularEconomia(v){
+  const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
+  const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
+  const cuotaBateria=obtenerValorEco('eco-cuota-bateria','cuotaBateria',1.99);
+  const saldoBateria=obtenerValorEco('eco-saldo-config','saldoBateria',17.25);
+  function periodo(produccion,consumo,excedentes,importacion){
+    const p=Math.max(0,Number(produccion)||0);
+    const c=Math.max(0,Number(consumo)||0);
+    const e=Math.min(p,Math.max(0,Number(excedentes)||0));
+    const i=Math.max(0,Number(importacion)||0);
+    const autoconsumo=Math.min(c,Math.max(0,p-e));
+    const ahorro=autoconsumo*precioCompra;
+    const valor=e*precioExcedentes;
+    const coste=i*precioCompra;
+    return {ahorro,valor,coste,balance:ahorro+valor-coste};
+  }
+  return {
+    hoy:periodo(v.produccion_hoy,v.consumo_hoy,v.excedentes_hoy,v.importacion_hoy),
+    mes:periodo(v.produccion_mes,v.consumo_mes,v.excedentes_mes,v.importacion_mes),
+    precioCompra,precioExcedentes,cuotaBateria,saldoBateria
+  };
+}
+
 function actualizarEnergia(datos){
   const v=normalizarResumen(datos);
   poner('produccion-hoy',formato(v.produccion_hoy));
@@ -615,9 +617,6 @@ function actualizarEnergia(datos){
   poner('excedentes-hoy',formato(v.excedentes_hoy)+' kWh');
   poner('importacion-hoy',formato(v.importacion_hoy)+' kWh');
   poner('produccion-mes',formato(v.produccion_mes)+' kWh');
-  poner('balance-consumo',formato(v.consumo_hoy)+' kWh');
-  poner('balance-compra',formato(v.importacion_hoy)+' kWh');
-  poner('balance-vertido',formato(v.excedentes_hoy)+' kWh');
   poner('p2-produccion-hoy',formato(v.produccion_hoy)+' kWh');
   poner('p2-consumo-hoy',formato(v.consumo_hoy)+' kWh');
   poner('p2-importacion-hoy',formato(v.importacion_hoy)+' kWh');
@@ -626,77 +625,29 @@ function actualizarEnergia(datos){
   poner('p2-consumo-mes',formato(v.consumo_mes)+' kWh');
   poner('p2-importacion-mes',formato(v.importacion_mes)+' kWh');
   poner('p2-excedentes-mes',formato(v.excedentes_mes)+' kWh');
-
-  const coste=(v.importacion_hoy||0)*PRECIO_COMPRA;
-  const valor=(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
-  poner('coste-hoy',euros(coste));
-  poner('valor-excedentes-hoy',euros(valor));
-  const balance=coste-valor;
+  const eco=calcularEconomia(v);
+  poner('coste-hoy',euros(eco.hoy.coste));
+  poner('valor-excedentes-hoy',euros(eco.hoy.valor));
+  const balance=eco.hoy.coste-eco.hoy.valor;
   poner('balance-euros',euros(Math.abs(balance)));
   poner('balance-texto',balance>0.005?'Coste neto estimado':balance< -0.005?'Saldo a favor estimado':'Balance equilibrado');
   document.getElementById('balance-euros').className='importe '+(balance>0.005?'rojo':balance< -0.005?'verde':'');
-  poner('coste-mes',euros((v.importacion_mes||0)*PRECIO_COMPRA));
-  poner('valor-excedentes-mes',euros((v.excedentes_mes||0)*PRECIO_EXCEDENTES));
-  actualizarEconomia(v);
-  actualizarGraficas(datos);
+  poner('coste-mes',euros(eco.mes.coste));
+  poner('valor-excedentes-mes',euros(eco.mes.valor));
+  actualizarEconomia(eco);
+  actualizarGraficas(datos,v);
 }
 
-function actualizarEconomia(v){
-
-  const precioCompra = obtenerValorEco('eco-precio-compra', 'precioCompra', 0.1689);
-  const precioExcedentes = obtenerValorEco('eco-precio-excedentes', 'precioExcedentes', 0.05);
-  const cuotaBateria = obtenerValorEco('eco-cuota-bateria', 'cuotaBateria', 1.99);
-  const saldoBateria = obtenerValorEco('eco-saldo-config', 'saldoBateria', 17.25);
-  alert('La función actualizarEconomia se está ejecutando');
-  // Datos diarios
-  const produccionHoy = Math.max(0, Number(v.produccion_hoy) || 0);
-  const consumoHoy = Math.max(0, Number(v.consumo_hoy) || 0);
-  const excedentesHoy = Math.min(
-    produccionHoy,
-    Math.max(0, Number(v.excedentes_hoy) || 0)
-  );
-  const importacionHoy = Math.max(0, Number(v.importacion_hoy) || 0);
-  poner('eco-mensaje-config', 'Comprobación: Producción '+produccionHoy.toFixed(2)+' kWh | Consumo '+consumoHoy.toFixed(2)+' kWh | Excedentes '+excedentesHoy.toFixed(2)+' kWh | Importación '+importacionHoy.toFixed(2)+' kWh');
-
-  const autoconsumoHoy = Math.min(
-    consumoHoy,
-    Math.max(0, produccionHoy - excedentesHoy)
-  );
-
-  const ahorroHoy = autoconsumoHoy * precioCompra;
-  const valorHoy = excedentesHoy * precioExcedentes;
-  const costeHoy = importacionHoy * precioCompra;
-  const balanceHoy = ahorroHoy + valorHoy - costeHoy;
-
-  poner('eco-ahorro-hoy', euros(ahorroHoy));
-  poner('eco-excedentes-hoy', euros(valorHoy));
-  poner('eco-compra-hoy', euros(costeHoy));
-  poner('eco-balance-hoy', euros(balanceHoy));
-
-  // Datos acumulados del mes
-  const produccionMes = Math.max(0, Number(v.produccion_mes) || 0);
-  const consumoMes = Math.max(0, Number(v.consumo_mes) || 0);
-  const excedentesMes = Math.min(
-    produccionMes,
-    Math.max(0, Number(v.excedentes_mes) || 0)
-  );
-  const importacionMes = Math.max(0, Number(v.importacion_mes) || 0);
-
-  const autoconsumoMes = Math.min(
-    consumoMes,
-    Math.max(0, produccionMes - excedentesMes)
-  );
-
-  const ahorroMes = autoconsumoMes * precioCompra;
-  const valorMes = excedentesMes * precioExcedentes;
-  const costeMes = importacionMes * precioCompra;
-  const balanceMes = ahorroMes + valorMes - costeMes - cuotaBateria;
-
-  poner('eco-ahorro-mes', euros(ahorroMes));
-  poner('eco-excedentes-mes', euros(valorMes));
-  poner('eco-compra-mes', euros(costeMes));
-  poner('eco-balance-mes', euros(balanceMes));
-  poner('eco-saldo-bateria', euros(saldoBateria));
+function actualizarEconomia(eco){
+  poner('eco-ahorro-hoy',euros(eco.hoy.ahorro));
+  poner('eco-excedentes-hoy',euros(eco.hoy.valor));
+  poner('eco-compra-hoy',euros(eco.hoy.coste));
+  poner('eco-balance-hoy',euros(eco.hoy.balance));
+  poner('eco-ahorro-mes',euros(eco.mes.ahorro));
+  poner('eco-excedentes-mes',euros(eco.mes.valor));
+  poner('eco-compra-mes',euros(eco.mes.coste));
+  poner('eco-balance-mes',euros(eco.mes.balance-eco.cuotaBateria));
+  poner('eco-saldo-bateria',euros(eco.saldoBateria));
 }
 
 function obtenerValorEco(id, clave, defecto){
@@ -1101,7 +1052,7 @@ document.addEventListener('touchend',e=>{
   const diferencia=e.changedTouches[0].screenX-inicioX;
   if(Math.abs(diferencia)<80)return;
   const actual=Number(document.querySelector('nav button.activo').dataset.pantalla);
-  const siguiente=Math.max(0,Math.min(4,actual+(diferencia<0?1:-1)));
+  const siguiente=Math.max(0,Math.min(5,actual+(diferencia<0?1:-1)));
   document.querySelector('nav button[data-pantalla="'+siguiente+'"]').click();
 },{passive:true});
 
@@ -1121,5 +1072,6 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
 
 
