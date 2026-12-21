@@ -141,19 +141,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
 <section class="pantalla activa" id="pantalla-0">
   <div class="tarjeta">
-    <div class="etiqueta">Producción solar de hoy</div>
-    <div class="grande naranja"><span id="produccion-hoy">--</span> <span class="unidad">kWh</span></div>
-    <div class="etiqueta">Energía generada por tus placas solares</div>
-  </div>
-
-  <div class="dos">
-    <div class="indicador"><div class="etiqueta">Consumo de hoy</div><div class="valor" id="consumo-hoy">-- kWh</div></div>
-    <div class="indicador"><div class="etiqueta">Excedentes de hoy</div><div class="valor verde" id="excedentes-hoy">-- kWh</div></div>
-    <div class="indicador"><div class="etiqueta">Compra a la red</div><div class="valor azul" id="importacion-hoy">-- kWh</div></div>
-    <div class="indicador"><div class="etiqueta">Producción del mes</div><div class="valor naranja" id="produccion-mes">-- kWh</div></div>
-  </div>
-
-  <div class="tarjeta">
     <h2>⚡ Flujo de energía · Última lectura</h2>
     <div class="etiqueta">Potencias comunicadas por APsystems. Los valores se actualizan cuando llega una nueva lectura.</div>
     <div class="flujo-grid" style="margin-top:14px">
@@ -182,12 +169,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <div class="nota">La red se interpreta según el signo comunicado por APsystems: negativo = compra de la red; positivo = excedente hacia la red. El autoconsumo directo se estima a partir de la producción solar y el intercambio con la red. No es una lectura independiente del contador.</div>
   </div>
 
-  <div class="tarjeta">
-    <h2>Balance energético de hoy</h2>
-    <div class="fila"><span>Consumo de la vivienda</span><strong id="balance-consumo">-- kWh</strong></div>
-    <div class="fila"><span>Energía comprada</span><strong id="balance-compra">-- kWh</strong></div>
-    <div class="fila"><span>Energía vertida a la red</span><strong id="balance-vertido">-- kWh</strong></div>
-  </div>
 </section>
 
 <section class="pantalla" id="pantalla-1">
@@ -251,13 +232,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       <div class="importe" id="balance-euros">-- €</div>
       <div class="etiqueta" id="balance-texto">Esperando datos</div>
     </div>
-  </div>
-  <div class="tarjeta">
-    <h2>Acumulado del mes</h2>
-    <div class="fila"><span>Coste de energía comprada</span><strong id="coste-mes">-- €</strong></div>
-    <div class="fila"><span>Valor de excedentes</span><strong class="verde" id="valor-excedentes-mes">-- €</strong></div>
-    <div class="fila"><span>Precio compra de referencia</span><strong>0,1689 €/kWh</strong></div>
-    <div class="fila"><span>Compensación excedentes de referencia</span><strong>0,05 €/kWh</strong></div>
   </div>
   <div class="aviso">Este balance compara el coste estimado de la energía comprada con el valor de los excedentes. No es el importe final de la factura ni representa necesariamente el saldo de la batería virtual.</div>
 </section>
@@ -328,50 +302,27 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
   <div class="seccion-titulo">💶 Mi economía solar</div>
 
   <div class="tarjeta">
-    <h2>Resumen económico de hoy</h2>
-    <div class="dos">
-      <div class="indicador">
-        <div class="etiqueta">Ahorro por autoconsumo</div>
-        <div class="valor verde" id="eco-ahorro-hoy">-- €</div>
-      </div>
-      <div class="indicador">
-        <div class="etiqueta">Valor de excedentes</div>
-        <div class="valor verde" id="eco-excedentes-hoy">-- €</div>
-      </div>
+    <h2>Comparativa mensual</h2>
+    <div class="etiqueta">Evolución de producción, energía comprada y excedentes según el histórico diario guardado por la aplicación.</div>
+    <div id="eco-mensaje-historico" class="mensaje-vacio">Esperando histórico...</div>
+    <div style="overflow-x:auto">
+      <table id="eco-tabla-meses" style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
+        <thead><tr style="text-align:left;border-bottom:1px solid var(--borde)">
+          <th style="padding:10px 6px">Mes</th><th style="padding:10px 6px">Producción</th><th style="padding:10px 6px">Compra red</th><th style="padding:10px 6px">Excedentes</th><th style="padding:10px 6px">Coste compra</th><th style="padding:10px 6px">Valor excedentes</th>
+        </tr></thead>
+        <tbody id="eco-filas-meses"><tr><td colspan="6" style="padding:12px 6px">Sin datos históricos todavía.</td></tr></tbody>
+      </table>
     </div>
-    <div class="dos">
-      <div class="indicador">
-        <div class="etiqueta">Coste energía comprada</div>
-        <div class="valor rojo" id="eco-compra-hoy">-- €</div>
-      </div>
-      <div class="indicador">
-        <div class="etiqueta">Balance económico diario</div>
-        <div class="valor verde" id="eco-balance-hoy">-- €</div>
-      </div>
-    </div>
+    <div class="nota">Los importes son estimaciones de energía: no incluyen potencia, impuestos, cuotas ni compensaciones reales de la batería virtual. El consumo de vivienda y el ahorro por autoconsumo no se muestran aquí hasta validar sus mediciones.</div>
   </div>
 
   <div class="tarjeta">
-    <h2>Acumulado del mes</h2>
+    <h2>Resumen del año</h2>
     <div class="dos">
-      <div class="indicador">
-        <div class="etiqueta">Ahorro por autoconsumo</div>
-        <div class="valor verde" id="eco-ahorro-mes">-- €</div>
-      </div>
-      <div class="indicador">
-        <div class="etiqueta">Valor de excedentes</div>
-        <div class="valor verde" id="eco-excedentes-mes">-- €</div>
-      </div>
-    </div>
-    <div class="dos">
-      <div class="indicador">
-        <div class="etiqueta">Coste energía comprada</div>
-        <div class="valor rojo" id="eco-compra-mes">-- €</div>
-      </div>
-      <div class="indicador">
-        <div class="etiqueta">Balance económico mensual</div>
-        <div class="valor verde" id="eco-balance-mes">-- €</div>
-      </div>
+      <div class="indicador"><div class="etiqueta">Producción acumulada</div><div class="valor naranja" id="eco-produccion-anual">-- kWh</div></div>
+      <div class="indicador"><div class="etiqueta">Compra acumulada</div><div class="valor azul" id="eco-compra-anual">-- kWh</div></div>
+      <div class="indicador"><div class="etiqueta">Excedentes acumulados</div><div class="valor verde" id="eco-excedentes-anual">-- kWh</div></div>
+      <div class="indicador"><div class="etiqueta">Coste neto energía estimado</div><div class="valor" id="eco-coste-neto-anual">-- €</div></div>
     </div>
   </div>
 
@@ -392,7 +343,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <input id="eco-precio-excedentes" type="number" step="0.01" value="0.05">
 
     <label class="etiqueta" for="eco-cuota-bateria">Cuota mensual batería virtual (€)</label>
-    <input id="eco-cuota-bateria" type="number" step="0.01" value="1.99">
+    <input id="eco-cuota-bateria" type="number" step="0.01" value="2.03">
 
     <label class="etiqueta" for="eco-saldo-config">Saldo actual batería virtual (€)</label>
     <input id="eco-saldo-config" type="number" step="0.01" value="17.25">
@@ -402,7 +353,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
   </div>
 
   <div class="nota">
-    Los importes son estimaciones orientativas. Los precios iniciales son referencias de cálculo y no confirman las condiciones de tu contrato.
+    Los precios iniciales corresponden a los valores de referencia de tu tarifa actual; puedes modificarlos si cambias de contrato.
   </div>
 
 </section>
@@ -420,8 +371,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
 <script>
 const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxD-NfB8a-uVcwVimRQokpXyBNlHgalvlIw29ByAKxc55YEx4W5q1XBWXZqLHb83chA/exec';
-const PRECIO_COMPRA = 0.1689;
-const PRECIO_EXCEDENTES = 0.05;
 
 let datosActuales = null;
 let horasActuales = [];
@@ -598,14 +547,6 @@ function actualizarGraficas(datos){
 
 function actualizarEnergia(datos){
   const v=normalizarResumen(datos);
-  poner('produccion-hoy',formato(v.produccion_hoy));
-  poner('consumo-hoy',formato(v.consumo_hoy)+' kWh');
-  poner('excedentes-hoy',formato(v.excedentes_hoy)+' kWh');
-  poner('importacion-hoy',formato(v.importacion_hoy)+' kWh');
-  poner('produccion-mes',formato(v.produccion_mes)+' kWh');
-  poner('balance-consumo',formato(v.consumo_hoy)+' kWh');
-  poner('balance-compra',formato(v.importacion_hoy)+' kWh');
-  poner('balance-vertido',formato(v.excedentes_hoy)+' kWh');
   poner('p2-produccion-hoy',formato(v.produccion_hoy)+' kWh');
   poner('p2-consumo-hoy',formato(v.consumo_hoy)+' kWh');
   poner('p2-importacion-hoy',formato(v.importacion_hoy)+' kWh');
@@ -615,74 +556,80 @@ function actualizarEnergia(datos){
   poner('p2-importacion-mes',formato(v.importacion_mes)+' kWh');
   poner('p2-excedentes-mes',formato(v.excedentes_mes)+' kWh');
 
-  const coste=(v.importacion_hoy||0)*PRECIO_COMPRA;
-  const valor=(v.excedentes_hoy||0)*PRECIO_EXCEDENTES;
+  const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
+  const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
+  const coste=(v.importacion_hoy||0)*precioCompra;
+  const valor=(v.excedentes_hoy||0)*precioExcedentes;
   poner('coste-hoy',euros(coste));
   poner('valor-excedentes-hoy',euros(valor));
   const balance=coste-valor;
   poner('balance-euros',euros(Math.abs(balance)));
   poner('balance-texto',balance>0.005?'Coste neto estimado':balance< -0.005?'Saldo a favor estimado':'Balance equilibrado');
   document.getElementById('balance-euros').className='importe '+(balance>0.005?'rojo':balance< -0.005?'verde':'');
-  poner('coste-mes',euros((v.importacion_mes||0)*PRECIO_COMPRA));
-  poner('valor-excedentes-mes',euros((v.excedentes_mes||0)*PRECIO_EXCEDENTES));
-  actualizarEconomia(v);
+  actualizarEconomia(v,datos);
   actualizarGraficas(datos);
 }
 
-function actualizarEconomia(v){
+function actualizarEconomia(v, datos){
+  const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
+  const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
+  const cuotaBateria=obtenerValorEco('eco-cuota-bateria','cuotaBateria',2.03);
+  const saldoBateria=obtenerValorEco('eco-saldo-config','saldoBateria',17.25);
+  poner('eco-saldo-bateria',euros(saldoBateria));
 
-  const precioCompra = obtenerValorEco('eco-precio-compra', 'precioCompra', 0.1689);
-  const precioExcedentes = obtenerValorEco('eco-precio-excedentes', 'precioExcedentes', 0.05);
-  const cuotaBateria = obtenerValorEco('eco-cuota-bateria', 'cuotaBateria', 1.99);
-  const saldoBateria = obtenerValorEco('eco-saldo-config', 'saldoBateria', 17.25);
-  // Datos diarios
-  const produccionHoy = Math.max(0, Number(v.produccion_hoy) || 0);
-  const consumoHoy = Math.max(0, Number(v.consumo_hoy) || 0);
-  const excedentesHoy = Math.min(
-    produccionHoy,
-    Math.max(0, Number(v.excedentes_hoy) || 0)
-  );
-  const importacionHoy = Math.max(0, Number(v.importacion_hoy) || 0);
+  const historico=Array.isArray(datos && datos.historico)?datos.historico:[];
+  const meses={};
+  historico.forEach(reg=>{
+    if(!reg || !/^\d{4}-\d{2}-\d{2}$/.test(String(reg.fecha||'')))return;
+    const clave=String(reg.fecha).slice(0,7);
+    if(!meses[clave])meses[clave]={produccion:0,importacion:0,excedentes:0,dias:0};
+    const m=meses[clave];
+    m.produccion+=Math.max(0,Number(reg.produccion)||0);
+    m.importacion+=Math.max(0,Number(reg.importacion)||0);
+    m.excedentes+=Math.max(0,Number(reg.excedentes)||0);
+    m.dias++;
+  });
 
-  const autoconsumoHoy = Math.min(
-    consumoHoy,
-    Math.max(0, produccionHoy - excedentesHoy)
-  );
+  const claves=Object.keys(meses).sort().slice(-12);
+  const cuerpo=document.getElementById('eco-filas-meses');
+  if(!claves.length){
+    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Todavía no hay días históricos suficientes. La aplicación empezará a construir la comparativa con las consultas diarias.</td></tr>';
+    poner('eco-mensaje-historico','Histórico pendiente de recopilar.');
+    ['eco-produccion-anual','eco-compra-anual','eco-excedentes-anual'].forEach(id=>poner(id,'-- kWh'));
+    poner('eco-coste-neto-anual','-- €');
+    return;
+  }
 
-  const ahorroHoy = autoconsumoHoy * precioCompra;
-  const valorHoy = excedentesHoy * precioExcedentes;
-  const costeHoy = importacionHoy * precioCompra;
-  const balanceHoy = ahorroHoy + valorHoy - costeHoy;
+  const nombreMes=clave=>{
+    const [y,m]=clave.split('-').map(Number);
+    return new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+  };
+  cuerpo.innerHTML=claves.slice().reverse().map(clave=>{
+    const m=meses[clave];
+    const coste=m.importacion*precioCompra;
+    const valor=m.excedentes*precioExcedentes;
+    return `<tr style="border-bottom:1px solid var(--borde)">
+      <td style="padding:10px 6px;font-weight:700">${escaparHTML(nombreMes(clave))}</td>
+      <td style="padding:10px 6px">${formato(m.produccion)} kWh</td>
+      <td style="padding:10px 6px">${formato(m.importacion)} kWh</td>
+      <td style="padding:10px 6px">${formato(m.excedentes)} kWh</td>
+      <td style="padding:10px 6px;color:var(--rojo)">${euros(coste)}</td>
+      <td style="padding:10px 6px;color:var(--verde)">${euros(valor)}</td>
+    </tr>`;
+  }).join('');
+  poner('eco-mensaje-historico',`Comparativa de ${claves.length} ${claves.length===1?'mes':'meses'} con ${historico.length} registros diarios guardados.`);
 
-  poner('eco-ahorro-hoy', euros(ahorroHoy));
-  poner('eco-excedentes-hoy', euros(valorHoy));
-  poner('eco-compra-hoy', euros(costeHoy));
-  poner('eco-balance-hoy', euros(balanceHoy));
-
-  // Datos acumulados del mes
-  const produccionMes = Math.max(0, Number(v.produccion_mes) || 0);
-  const consumoMes = Math.max(0, Number(v.consumo_mes) || 0);
-  const excedentesMes = Math.min(
-    produccionMes,
-    Math.max(0, Number(v.excedentes_mes) || 0)
-  );
-  const importacionMes = Math.max(0, Number(v.importacion_mes) || 0);
-
-  const autoconsumoMes = Math.min(
-    consumoMes,
-    Math.max(0, produccionMes - excedentesMes)
-  );
-
-  const ahorroMes = autoconsumoMes * precioCompra;
-  const valorMes = excedentesMes * precioExcedentes;
-  const costeMes = importacionMes * precioCompra;
-  const balanceMes = ahorroMes + valorMes - costeMes - cuotaBateria;
-
-  poner('eco-ahorro-mes', euros(ahorroMes));
-  poner('eco-excedentes-mes', euros(valorMes));
-  poner('eco-compra-mes', euros(costeMes));
-  poner('eco-balance-mes', euros(balanceMes));
-  poner('eco-saldo-bateria', euros(saldoBateria));
+  const anioActual=String(new Date().getFullYear());
+  const anual=historico.filter(reg=>String(reg.fecha||'').startsWith(anioActual)).reduce((a,reg)=>{
+    a.produccion+=Math.max(0,Number(reg.produccion)||0);
+    a.importacion+=Math.max(0,Number(reg.importacion)||0);
+    a.excedentes+=Math.max(0,Number(reg.excedentes)||0);
+    return a;
+  },{produccion:0,importacion:0,excedentes:0});
+  poner('eco-produccion-anual',formato(anual.produccion)+' kWh');
+  poner('eco-compra-anual',formato(anual.importacion)+' kWh');
+  poner('eco-excedentes-anual',formato(anual.excedentes)+' kWh');
+  poner('eco-coste-neto-anual',euros(anual.importacion*precioCompra-anual.excedentes*precioExcedentes));
 }
 
 function obtenerValorEco(id, clave, defecto){
@@ -1107,7 +1054,3 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
-
-
-
-
