@@ -303,7 +303,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
   <div class="tarjeta">
     <h2>Comparativa mensual</h2>
-    <div class="etiqueta">Evolución de producción, energía comprada y excedentes según el histórico diario guardado por la aplicación.</div>
+    <div class="etiqueta">Acumulados de cada mes comunicados por APsystems, tomando la última lectura guardada de ese mes.</div>
     <div id="eco-mensaje-historico" class="mensaje-vacio">Esperando histórico...</div>
     <div style="overflow-x:auto">
       <table id="eco-tabla-meses" style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
@@ -313,7 +313,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
         <tbody id="eco-filas-meses"><tr><td colspan="6" style="padding:12px 6px">Sin datos históricos todavía.</td></tr></tbody>
       </table>
     </div>
-    <div class="nota">Los importes son estimaciones de energía: no incluyen potencia, impuestos, cuotas ni compensaciones reales de la batería virtual. El consumo de vivienda y el ahorro por autoconsumo no se muestran aquí hasta validar sus mediciones.</div>
+    <div class="nota">Los importes son estimaciones de energía: no incluyen potencia, impuestos, cuotas ni compensaciones reales de la batería virtual. Los meses anteriores al inicio del histórico no se pueden reconstruir. El consumo de vivienda y el ahorro por autoconsumo no se muestran hasta validar sus mediciones.</div>
   </div>
 
   <div class="tarjeta">
@@ -324,6 +324,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       <div class="indicador"><div class="etiqueta">Excedentes acumulados</div><div class="valor verde" id="eco-excedentes-anual">-- kWh</div></div>
       <div class="indicador"><div class="etiqueta">Coste neto energía estimado</div><div class="valor" id="eco-coste-neto-anual">-- €</div></div>
     </div>
+    <div class="nota" id="eco-mensaje-anual">Pendiente de recibir los acumulados anuales de APsystems.</div>
   </div>
 
   <div class="tarjeta">
@@ -573,65 +574,84 @@ function actualizarEnergia(datos){
 function actualizarEconomia(v, datos){
   const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
   const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
-  const cuotaBateria=obtenerValorEco('eco-cuota-bateria','cuotaBateria',2.03);
   const saldoBateria=obtenerValorEco('eco-saldo-config','saldoBateria',17.25);
   poner('eco-saldo-bateria',euros(saldoBateria));
 
   const historico=Array.isArray(datos && datos.historico)?datos.historico:[];
+  const registros=historico
+    .filter(reg=>reg && /^\d{4}-\d{2}-\d{2}$/.test(String(reg.fecha||'')))
+    .slice()
+    .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
+
+  // Cada registro contiene una fotografía de los acumulados del mes.
+  // Para cada mes usamos únicamente la última fotografía, nunca la suma
+  // de fotografías diarias (que duplicaría los acumulados).
   const meses={};
-  historico.forEach(reg=>{
-    if(!reg || !/^\d{4}-\d{2}-\d{2}$/.test(String(reg.fecha||'')))return;
+  registros.forEach(reg=>{
     const clave=String(reg.fecha).slice(0,7);
-    if(!meses[clave])meses[clave]={produccion:0,importacion:0,excedentes:0,dias:0};
-    const m=meses[clave];
-    m.produccion+=Math.max(0,Number(reg.produccion)||0);
-    m.importacion+=Math.max(0,Number(reg.importacion)||0);
-    m.excedentes+=Math.max(0,Number(reg.excedentes)||0);
-    m.dias++;
+    meses[clave]=reg;
   });
 
   const claves=Object.keys(meses).sort().slice(-12);
   const cuerpo=document.getElementById('eco-filas-meses');
-  if(!claves.length){
-    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Todavía no hay días históricos suficientes. La aplicación empezará a construir la comparativa con las consultas diarias.</td></tr>';
-    poner('eco-mensaje-historico','Histórico pendiente de recopilar.');
-    ['eco-produccion-anual','eco-compra-anual','eco-excedentes-anual'].forEach(id=>poner(id,'-- kWh'));
-    poner('eco-coste-neto-anual','-- €');
-    return;
+
+  function valorSnapshot(reg, campo){
+    if(!reg || reg[campo]===undefined || reg[campo]===null || reg[campo]==='')return null;
+    const n=Number(reg[campo]);
+    return Number.isFinite(n) && n>=0 ? n : null;
+  }
+  function mostrarKwh(n){
+    return n===null ? '—' : formato(n)+' kWh';
   }
 
-  const nombreMes=clave=>{
-    const [y,m]=clave.split('-').map(Number);
-    return new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
-  };
-  cuerpo.innerHTML=claves.slice().reverse().map(clave=>{
-    const m=meses[clave];
-    const coste=m.importacion*precioCompra;
-    const valor=m.excedentes*precioExcedentes;
-    return `<tr style="border-bottom:1px solid var(--borde)">
-      <td style="padding:10px 6px;font-weight:700">${escaparHTML(nombreMes(clave))}</td>
-      <td style="padding:10px 6px">${formato(m.produccion)} kWh</td>
-      <td style="padding:10px 6px">${formato(m.importacion)} kWh</td>
-      <td style="padding:10px 6px">${formato(m.excedentes)} kWh</td>
-      <td style="padding:10px 6px;color:var(--rojo)">${euros(coste)}</td>
-      <td style="padding:10px 6px;color:var(--verde)">${euros(valor)}</td>
-    </tr>`;
-  }).join('');
-  poner('eco-mensaje-historico',`Comparativa de ${claves.length} ${claves.length===1?'mes':'meses'} con ${historico.length} registros diarios guardados.`);
+  if(!claves.length){
+    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Todavía no hay acumulados mensuales guardados.</td></tr>';
+    poner('eco-mensaje-historico','El histórico empezará a guardar los acumulados de APsystems cuando llegue la próxima actualización.');
+  }else{
+    cuerpo.innerHTML=claves.slice().reverse().map(clave=>{
+      const reg=meses[clave];
+      const produccion=valorSnapshot(reg,'produccion_mes');
+      const compra=valorSnapshot(reg,'importacion_mes');
+      const excedentes=valorSnapshot(reg,'excedentes_mes');
+      const coste=compra===null ? null : compra*precioCompra;
+      const valor=excedentes===null ? null : excedentes*precioExcedentes;
+      const [y,m]=clave.split('-').map(Number);
+      const nombreMes=new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+      return `<tr style="border-bottom:1px solid var(--borde)">
+        <td style="padding:10px 6px;font-weight:700">${escaparHTML(nombreMes)}</td>
+        <td style="padding:10px 6px">${mostrarKwh(produccion)}</td>
+        <td style="padding:10px 6px">${mostrarKwh(compra)}</td>
+        <td style="padding:10px 6px">${mostrarKwh(excedentes)}</td>
+        <td style="padding:10px 6px;color:var(--rojo)">${coste===null?'—':euros(coste)}</td>
+        <td style="padding:10px 6px;color:var(--verde)">${valor===null?'—':euros(valor)}</td>
+      </tr>`;
+    }).join('');
+    poner('eco-mensaje-historico',
+      `Se muestran los acumulados mensuales de APsystems usando la última lectura guardada de cada mes (${registros.length} registros diarios). Los meses anteriores al inicio del histórico no se pueden reconstruir automáticamente.`
+    );
+  }
 
+  // El resumen anual procede del contador acumulado "year" de APsystems.
+  // No se suman los registros diarios porque son fotografías, no incrementos.
   const anioActual=String(new Date().getFullYear());
-  const anual=historico.filter(reg=>String(reg.fecha||'').startsWith(anioActual)).reduce((a,reg)=>{
-    a.produccion+=Math.max(0,Number(reg.produccion)||0);
-    a.importacion+=Math.max(0,Number(reg.importacion)||0);
-    a.excedentes+=Math.max(0,Number(reg.excedentes)||0);
-    return a;
-  },{produccion:0,importacion:0,excedentes:0});
-  poner('eco-produccion-anual',formato(anual.produccion)+' kWh');
-  poner('eco-compra-anual',formato(anual.importacion)+' kWh');
-  poner('eco-excedentes-anual',formato(anual.excedentes)+' kWh');
-  poner('eco-coste-neto-anual',euros(anual.importacion*precioCompra-anual.excedentes*precioExcedentes));
-}
+  const registrosAnio=registros.filter(reg=>String(reg.fecha).startsWith(anioActual));
+  const ultimoAnual=registrosAnio.length ? registrosAnio[registrosAnio.length-1] : null;
+  const prodAnual=valorSnapshot(ultimoAnual,'produccion_anio');
+  const compraAnual=valorSnapshot(ultimoAnual,'importacion_anio');
+  const excAnual=valorSnapshot(ultimoAnual,'excedentes_anio');
 
+  poner('eco-produccion-anual',mostrarKwh(prodAnual));
+  poner('eco-compra-anual',mostrarKwh(compraAnual));
+  poner('eco-excedentes-anual',mostrarKwh(excAnual));
+
+  if(compraAnual===null || excAnual===null){
+    poner('eco-coste-neto-anual','—');
+    poner('eco-mensaje-anual','El resumen anual estará disponible tras guardar la primera lectura con la nueva versión del servidor.');
+  }else{
+    poner('eco-coste-neto-anual',euros(compraAnual*precioCompra-excAnual*precioExcedentes));
+    poner('eco-mensaje-anual','Acumulados del año comunicados por APsystems. No incluyen consumo de vivienda ni ahorro por autoconsumo.');
+  }
+}
 function obtenerValorEco(id, clave, defecto){
   const campo = document.getElementById(id);
   const guardado = localStorage.getItem('economia_' + clave);
