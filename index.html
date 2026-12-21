@@ -303,7 +303,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
   <div class="tarjeta">
     <h2>Comparativa mensual</h2>
-    <div class="etiqueta">Acumulados de cada mes comunicados por APsystems, tomando la última lectura guardada de ese mes.</div>
+    <div class="etiqueta">Acumulados mensuales oficiales de APsystems. Los meses anteriores se conservarán desde la activación de este registro.</div>
     <div id="eco-mensaje-historico" class="mensaje-vacio">Esperando histórico...</div>
     <div style="overflow-x:auto">
       <table id="eco-tabla-meses" style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
@@ -331,6 +331,8 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <h2>Mi batería virtual</h2>
     <div class="grande verde" id="eco-saldo-bateria">17,25 €</div>
     <div class="etiqueta">Saldo disponible indicado por ti</div>
+    <button type="button" onclick="actualizarSaldoBateria()">Actualizar saldo</button>
+    <div id="eco-mensaje-saldo" class="nota">Puedes actualizarlo cuando cambie el saldo en Repsol. Se guardará en este dispositivo.</div>
     <div class="nota">El saldo de la batería virtual es dinero acumulado, no energía almacenada.</div>
   </div>
 
@@ -345,9 +347,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
     <label class="etiqueta" for="eco-cuota-bateria">Cuota mensual batería virtual (€)</label>
     <input id="eco-cuota-bateria" type="number" step="0.01" value="2.03">
-
-    <label class="etiqueta" for="eco-saldo-config">Saldo actual batería virtual (€)</label>
-    <input id="eco-saldo-config" type="number" step="0.01" value="17.25">
 
     <button onclick="guardarConfiguracionEconomica()">Guardar configuración</button>
     <div id="eco-mensaje-config" class="nota">Puedes modificar estos valores cuando cambies de compañía.</div>
@@ -574,51 +573,45 @@ function actualizarEnergia(datos){
 function actualizarEconomia(v, datos){
   const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
   const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
-  const saldoBateria=obtenerValorEco('eco-saldo-config','saldoBateria',17.25);
+  const saldoBateria=obtenerSaldoBateria();
   poner('eco-saldo-bateria',euros(saldoBateria));
 
-  const historico=Array.isArray(datos && datos.historico)?datos.historico:[];
-  const registros=historico
-    .filter(reg=>reg && /^\d{4}-\d{2}-\d{2}$/.test(String(reg.fecha||'')))
-    .slice()
-    .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
-
-  // Cada registro contiene una fotografía de los acumulados del mes.
-  // Para cada mes usamos únicamente la última fotografía, nunca la suma
-  // de fotografías diarias (que duplicaría los acumulados).
-  const meses={};
-  registros.forEach(reg=>{
-    const clave=String(reg.fecha).slice(0,7);
-    meses[clave]=reg;
-  });
-
-  const claves=Object.keys(meses).sort().slice(-12);
+  const eco=datos && datos.economia ? datos.economia : null;
   const cuerpo=document.getElementById('eco-filas-meses');
+  const mostrarKwh=n=>n===null || n===undefined || !Number.isFinite(Number(n)) ? '—' : formato(Number(n))+' kWh';
+  const mostrarMes=clave=>{
+    const partes=String(clave||'').split('-').map(Number);
+    if(partes.length!==2 || !partes[0] || !partes[1]) return String(clave||'');
+    return new Date(partes[0],partes[1]-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+  };
 
-  function valorSnapshot(reg, campo){
-    if(!reg || reg[campo]===undefined || reg[campo]===null || reg[campo]==='')return null;
-    const n=Number(reg[campo]);
-    return Number.isFinite(n) && n>=0 ? n : null;
-  }
-  function mostrarKwh(n){
-    return n===null ? '—' : formato(n)+' kWh';
+  if(!eco || !eco.mes || !eco.anio){
+    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Esperando los acumulados mensuales y anuales de APsystems.</td></tr>';
+    poner('eco-mensaje-historico','El servidor todavía no ha enviado el resumen económico de APsystems.');
+    poner('eco-produccion-anual','—');
+    poner('eco-compra-anual','—');
+    poner('eco-excedentes-anual','—');
+    poner('eco-coste-neto-anual','—');
+    poner('eco-mensaje-anual','Pendiente de recibir los acumulados anuales directamente de APsystems.');
+    return;
   }
 
-  if(!claves.length){
-    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Todavía no hay acumulados mensuales guardados.</td></tr>';
-    poner('eco-mensaje-historico','El histórico empezará a guardar los acumulados de APsystems cuando llegue la próxima actualización.');
+  const meses=Array.isArray(eco.meses)?eco.meses.slice():[];
+  const claveActual=String(eco.mes.periodo||'');
+  if(claveActual && !meses.some(m=>String(m.periodo)===claveActual)) meses.push(eco.mes);
+  meses.sort((a,b)=>String(a.periodo).localeCompare(String(b.periodo)));
+
+  if(!meses.length){
+    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">APsystems aún no ha comunicado acumulados mensuales.</td></tr>';
   }else{
-    cuerpo.innerHTML=claves.slice().reverse().map(clave=>{
-      const reg=meses[clave];
-      const produccion=valorSnapshot(reg,'produccion_mes');
-      const compra=valorSnapshot(reg,'importacion_mes');
-      const excedentes=valorSnapshot(reg,'excedentes_mes');
-      const coste=compra===null ? null : compra*precioCompra;
-      const valor=excedentes===null ? null : excedentes*precioExcedentes;
-      const [y,m]=clave.split('-').map(Number);
-      const nombreMes=new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
+    cuerpo.innerHTML=meses.slice(-12).reverse().map(reg=>{
+      const produccion=reg.produccion===null || reg.produccion===undefined ? null : Number(reg.produccion);
+      const compra=reg.importacion===null || reg.importacion===undefined ? null : Number(reg.importacion);
+      const excedentes=reg.excedentes===null || reg.excedentes===undefined ? null : Number(reg.excedentes);
+      const coste=compra===null || !Number.isFinite(compra) ? null : compra*precioCompra;
+      const valor=excedentes===null || !Number.isFinite(excedentes) ? null : excedentes*precioExcedentes;
       return `<tr style="border-bottom:1px solid var(--borde)">
-        <td style="padding:10px 6px;font-weight:700">${escaparHTML(nombreMes)}</td>
+        <td style="padding:10px 6px;font-weight:700">${escaparHTML(mostrarMes(reg.periodo))}</td>
         <td style="padding:10px 6px">${mostrarKwh(produccion)}</td>
         <td style="padding:10px 6px">${mostrarKwh(compra)}</td>
         <td style="padding:10px 6px">${mostrarKwh(excedentes)}</td>
@@ -626,32 +619,25 @@ function actualizarEconomia(v, datos){
         <td style="padding:10px 6px;color:var(--verde)">${valor===null?'—':euros(valor)}</td>
       </tr>`;
     }).join('');
-    poner('eco-mensaje-historico',
-      `Se muestran los acumulados mensuales de APsystems usando la última lectura guardada de cada mes (${registros.length} registros diarios). Los meses anteriores al inicio del histórico no se pueden reconstruir automáticamente.`
-    );
   }
+  poner('eco-mensaje-historico','El mes actual procede directamente del acumulado mensual de APsystems. Los meses anteriores se guardarán a partir de esta actualización; no se reconstruyen con las antiguas fotografías diarias.');
 
-  // El resumen anual procede del contador acumulado "year" de APsystems.
-  // No se suman los registros diarios porque son fotografías, no incrementos.
-  const anioActual=String(new Date().getFullYear());
-  const registrosAnio=registros.filter(reg=>String(reg.fecha).startsWith(anioActual));
-  const ultimoAnual=registrosAnio.length ? registrosAnio[registrosAnio.length-1] : null;
-  const prodAnual=valorSnapshot(ultimoAnual,'produccion_anio');
-  const compraAnual=valorSnapshot(ultimoAnual,'importacion_anio');
-  const excAnual=valorSnapshot(ultimoAnual,'excedentes_anio');
-
+  const anual=eco.anio;
+  const prodAnual=anual.produccion===null || anual.produccion===undefined ? null : Number(anual.produccion);
+  const compraAnual=anual.importacion===null || anual.importacion===undefined ? null : Number(anual.importacion);
+  const excAnual=anual.excedentes===null || anual.excedentes===undefined ? null : Number(anual.excedentes);
   poner('eco-produccion-anual',mostrarKwh(prodAnual));
   poner('eco-compra-anual',mostrarKwh(compraAnual));
   poner('eco-excedentes-anual',mostrarKwh(excAnual));
-
-  if(compraAnual===null || excAnual===null){
+  if(compraAnual===null || excAnual===null || !Number.isFinite(compraAnual) || !Number.isFinite(excAnual)){
     poner('eco-coste-neto-anual','—');
-    poner('eco-mensaje-anual','El resumen anual estará disponible tras guardar la primera lectura con la nueva versión del servidor.');
+    poner('eco-mensaje-anual','APsystems no ha enviado todos los contadores anuales necesarios.');
   }else{
     poner('eco-coste-neto-anual',euros(compraAnual*precioCompra-excAnual*precioExcedentes));
-    poner('eco-mensaje-anual','Acumulados del año comunicados por APsystems. No incluyen consumo de vivienda ni ahorro por autoconsumo.');
+    poner('eco-mensaje-anual','Acumulados del año recibidos directamente del resumen APsystems; no se suman registros diarios.');
   }
 }
+
 function obtenerValorEco(id, clave, defecto){
   const campo = document.getElementById(id);
   const guardado = localStorage.getItem('economia_' + clave);
@@ -666,13 +652,34 @@ function obtenerValorEco(id, clave, defecto){
   return valor;
 }
 
+function obtenerSaldoBateria(){
+  const guardado=localStorage.getItem('economia_saldoBateria');
+  const valor=guardado===null ? 17.25 : numero(guardado);
+  return valor===null || valor<0 ? 17.25 : valor;
+}
+
+function actualizarSaldoBateria(){
+  const actual=obtenerSaldoBateria();
+  const respuesta=prompt('Introduce el saldo disponible que aparece en Repsol (€):', actual.toFixed(2).replace('.',','));
+  if(respuesta===null)return;
+
+  const nuevo=numero(respuesta.trim());
+  if(nuevo===null || nuevo<0){
+    poner('eco-mensaje-saldo','El saldo debe ser un número igual o superior a cero. No se ha cambiado.');
+    return;
+  }
+
+  localStorage.setItem('economia_saldoBateria',String(nuevo));
+  poner('eco-saldo-bateria',euros(nuevo));
+  poner('eco-mensaje-saldo','Saldo actualizado y guardado en este dispositivo.');
+}
+
 function guardarConfiguracionEconomica(){
 
   const campos = [
     ['eco-precio-compra', 'precioCompra'],
     ['eco-precio-excedentes', 'precioExcedentes'],
-    ['eco-cuota-bateria', 'cuotaBateria'],
-    ['eco-saldo-config', 'saldoBateria']
+    ['eco-cuota-bateria', 'cuotaBateria']
   ];
 
   for(const [id, clave] of campos){
@@ -1074,3 +1081,4 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
