@@ -132,11 +132,11 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 .medidor-svg{width:100%;height:150px;display:block;overflow:visible}
 .medidor-fondo,.medidor-progreso{fill:none;stroke-width:13;stroke-linecap:round}
 .medidor-fondo{stroke:#F1EAE2}
-.medidor-progreso{stroke:var(--azul);stroke-dasharray:0 100;transition:stroke-dasharray .5s ease}
+.medidor-progreso{stroke:#9CA3AF;stroke-dasharray:0 100;transition:stroke-dasharray .5s ease,stroke .3s ease}
 .medidor-aguja{stroke:var(--texto);stroke-width:3;stroke-linecap:round;transform-origin:120px 125px;transform:rotate(-90deg);transition:transform .5s ease}
 .medidor-centro{fill:var(--texto)}
 .medidor-lectura{position:absolute;left:0;right:0;bottom:0;text-align:center;display:flex;flex-direction:column;gap:4px}
-.medidor-lectura strong{font-size:29px;font-weight:800}
+.medidor-lectura strong{font-size:29px;font-weight:800;transition:color .3s ease}
 .medidor-lectura span,.medidor-pie{font-size:13px;color:var(--suave)}
 .medidor-pie{text-align:center;margin-top:8px}
 
@@ -1080,6 +1080,8 @@ function actualizarMedidorShelly(lectura){
   if(!lectura || lectura.error || !lectura.ok || !Number.isFinite(valor)){
     poner('medidor-potencia','-- W');
     poner('medidor-estado','Lectura no disponible');
+    const cifraNoDisponible=document.getElementById('medidor-potencia');
+    if(cifraNoDisponible)cifraNoDisponible.style.color='#9CA3AF';
     poner('medidor-actualizado','No se ha podido actualizar el Shelly.');
     const arco=document.getElementById('medidor-progreso');
     if(arco)arco.style.strokeDasharray='0 100';
@@ -1087,8 +1089,11 @@ function actualizarMedidorShelly(lectura){
   }
   const magnitud=Math.abs(valor);
   const texto=magnitud>=1000 ? formato(magnitud/1000,2)+' kW' : formato(magnitud,0)+' W';
-  poner('medidor-potencia',texto);
-  poner('medidor-estado','Potencia de red · sentido por validar');
+  poner('medidor-potencia',(valor>0?'+':valor<0?'−':'')+texto);
+  const color=valor>0?'#16A34A':valor<0?'#DC2626':'#9CA3AF';
+  poner('medidor-estado',valor>0?'Vertiendo excedentes a la red':valor<0?'Comprando energía de la red':'Intercambio con la red equilibrado');
+  const cifra=document.getElementById('medidor-potencia');
+  if(cifra)cifra.style.color=color;
   let hora='';
   if(actualizado){
     const d=new Date(actualizado);
@@ -1097,6 +1102,8 @@ function actualizarMedidorShelly(lectura){
       hora='Última lectura: '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
       if(edad>120){
         poner('medidor-estado','Lectura Shelly antigua');
+        const cifraAntigua=document.getElementById('medidor-potencia');
+        if(cifraAntigua)cifraAntigua.style.color='#9CA3AF';
         poner('medidor-actualizado',hora+' · más de 2 minutos');
         const arcoAntiguo=document.getElementById('medidor-progreso');
         if(arcoAntiguo)arcoAntiguo.style.strokeDasharray='0 100';
@@ -1107,9 +1114,9 @@ function actualizarMedidorShelly(lectura){
   poner('medidor-actualizado',hora || 'Lectura recibida desde Home Assistant');
   const ratio=Math.max(0,Math.min(1,magnitud/5000));
   const arco=document.getElementById('medidor-progreso');
-  if(arco)arco.style.strokeDasharray=(ratio*100)+' 100';
+  if(arco){arco.style.strokeDasharray=(ratio*100)+' 100';arco.style.stroke=color;}
   const aguja=document.getElementById('medidor-aguja');
-  if(aguja)aguja.style.transform='rotate('+(-90+ratio*180)+'deg)';
+  if(aguja){aguja.style.transform='rotate('+(-90+ratio*180)+'deg)';aguja.style.stroke=color;}
 }
 
 function cargarLecturaShelly(){
