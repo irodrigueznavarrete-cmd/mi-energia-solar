@@ -127,6 +127,19 @@ nav button.activo{background:#FFF0DF;color:#C76A12;font-weight:bold}
 nav button span{display:block;font-size:24px;margin-bottom:4px}
 .pie{text-align:center;font-size:13px;color:var(--suave);padding:18px}
 .mensaje-vacio{font-size:15px;color:var(--suave);padding:14px 0}
+
+.medidor-contenedor{position:relative;max-width:330px;margin:8px auto 0;height:150px}
+.medidor-svg{width:100%;height:150px;display:block;overflow:visible}
+.medidor-fondo,.medidor-progreso{fill:none;stroke-width:13;stroke-linecap:round}
+.medidor-fondo{stroke:#F1EAE2}
+.medidor-progreso{stroke:var(--azul);stroke-dasharray:0 100;transition:stroke-dasharray .5s ease}
+.medidor-aguja{stroke:var(--texto);stroke-width:3;stroke-linecap:round;transform-origin:120px 125px;transform:rotate(-90deg);transition:transform .5s ease}
+.medidor-centro{fill:var(--texto)}
+.medidor-lectura{position:absolute;left:0;right:0;bottom:0;text-align:center;display:flex;flex-direction:column;gap:4px}
+.medidor-lectura strong{font-size:29px;font-weight:800}
+.medidor-lectura span,.medidor-pie{font-size:13px;color:var(--suave)}
+.medidor-pie{text-align:center;margin-top:8px}
+
 </style>
 </head>
 
@@ -140,6 +153,22 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 <main>
 
 <section class="pantalla activa" id="pantalla-0">
+  <div class="tarjeta" id="tarjeta-medidor-shelly">
+    <h2>⚡ Potencia instantánea de red</h2>
+    <div class="etiqueta">Lectura directa del Shelly 3EM</div>
+    <div class="medidor-contenedor">
+      <svg class="medidor-svg" viewBox="0 0 240 145" role="img" aria-label="Medidor semicircular de potencia de red">
+        <path class="medidor-fondo" d="M 22 125 A 98 98 0 0 1 218 125" pathLength="100" />
+        <path class="medidor-progreso" id="medidor-progreso" d="M 22 125 A 98 98 0 0 1 218 125" pathLength="100" />
+        <line x1="120" y1="125" x2="120" y2="36" class="medidor-aguja" id="medidor-aguja" />
+        <circle cx="120" cy="125" r="7" class="medidor-centro" />
+      </svg>
+      <div class="medidor-lectura"><strong id="medidor-potencia">-- W</strong><span id="medidor-estado">Esperando lectura Shelly…</span></div>
+    </div>
+    <div class="medidor-pie" id="medidor-actualizado">Actualización independiente cada 15 segundos.</div>
+    <div class="nota">El valor muestra la potencia instantánea medida en la línea de red. Estamos verificando el sentido eléctrico de la lectura; hasta confirmarlo, no la clasificamos como compra o vertido.</div>
+  </div>
+
   <div class="tarjeta">
     <h2>⚡ Flujo de energía · Última lectura</h2>
     <div class="etiqueta">Potencias comunicadas por APsystems. Los valores se actualizan cuando llega una nueva lectura.</div>
@@ -166,7 +195,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       </div>
     </div>
     <div class="flujo-estado"><span class="flujo-punto" id="flujo-punto"></span><span id="flujo-actualizado">Esperando datos de potencia...</span></div>
-    <div class="nota">La red se interpreta según el signo comunicado por APsystems: negativo = compra de la red; positivo = excedente hacia la red. El autoconsumo directo se estima a partir de la producción solar y el intercambio con la red. No es una lectura independiente del contador.</div>
+    <div class="nota">El flujo de APsystems se muestra como referencia y su sentido está pendiente de contrastar con el contador Shelly. El autoconsumo directo es una estimación, no una lectura independiente del contador.</div>
   </div>
 
 </section>
@@ -303,7 +332,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
   <div class="tarjeta">
     <h2>Comparativa mensual</h2>
-    <div class="etiqueta">Acumulados mensuales oficiales de APsystems. Los meses anteriores se conservarán desde la activación de este registro.</div>
+    <div class="etiqueta">Acumulados de cada mes comunicados por APsystems, tomando la última lectura guardada de ese mes.</div>
     <div id="eco-mensaje-historico" class="mensaje-vacio">Esperando histórico...</div>
     <div style="overflow-x:auto">
       <table id="eco-tabla-meses" style="width:100%;border-collapse:collapse;font-size:13px;min-width:560px">
@@ -331,8 +360,6 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <h2>Mi batería virtual</h2>
     <div class="grande verde" id="eco-saldo-bateria">17,25 €</div>
     <div class="etiqueta">Saldo disponible indicado por ti</div>
-    <button type="button" onclick="actualizarSaldoBateria()">Actualizar saldo</button>
-    <div id="eco-mensaje-saldo" class="nota">Puedes actualizarlo cuando cambie el saldo en Repsol. Se guardará en este dispositivo.</div>
     <div class="nota">El saldo de la batería virtual es dinero acumulado, no energía almacenada.</div>
   </div>
 
@@ -347,6 +374,9 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
 
     <label class="etiqueta" for="eco-cuota-bateria">Cuota mensual batería virtual (€)</label>
     <input id="eco-cuota-bateria" type="number" step="0.01" value="2.03">
+
+    <label class="etiqueta" for="eco-saldo-config">Saldo actual batería virtual (€)</label>
+    <input id="eco-saldo-config" type="number" step="0.01" value="17.25">
 
     <button onclick="guardarConfiguracionEconomica()">Guardar configuración</button>
     <div id="eco-mensaje-config" class="nota">Puedes modificar estos valores cuando cambies de compañía.</div>
@@ -424,19 +454,20 @@ function normalizarResumen(datos){
   const hoy=contenido.today || contenido.today_data || {};
   const mes=contenido.month || contenido.monthly || {};
   const produccionHoy=Math.max(0,numero(hoy.produced) || 0);
-  const consumoHoy=Math.abs(numero(hoy.consumed) || 0);
-  const excedentesHoy=Math.min(
-    produccionHoy,
-    Math.max(0,numero(hoy.exported) || 0)
-  );
+  const exportadoHoy=numero(hoy.exported);
+  // APsystems está devolviendo un balance firmado en "consumed" y, en algunas
+  // lecturas, exportaciones superiores a toda la producción del día. No fingimos
+  // que esos valores sean consumo bruto o excedentes domésticos validados.
+  const excedentesHoy=(exportadoHoy!==null && exportadoHoy>=0 && exportadoHoy<=produccionHoy+0.05)
+    ? exportadoHoy : null;
 
   return {
     produccion_hoy:produccionHoy,
-    consumo_hoy:consumoHoy,
+    consumo_hoy:null,
     importacion_hoy:Math.max(0,numero(hoy.imported) || 0),
     excedentes_hoy:excedentesHoy,
     produccion_mes:numero(mes.produced),
-    consumo_mes:numero(mes.consumed),
+    consumo_mes:null,
     importacion_mes:numero(mes.imported),
     excedentes_mes:numero(mes.exported)
   };
@@ -548,24 +579,30 @@ function actualizarGraficas(datos){
 function actualizarEnergia(datos){
   const v=normalizarResumen(datos);
   poner('p2-produccion-hoy',formato(v.produccion_hoy)+' kWh');
-  poner('p2-consumo-hoy',formato(v.consumo_hoy)+' kWh');
+  poner('p2-consumo-hoy',v.consumo_hoy===null?'Pendiente de validar':formato(v.consumo_hoy)+' kWh');
   poner('p2-importacion-hoy',formato(v.importacion_hoy)+' kWh');
-  poner('p2-excedentes-hoy',formato(v.excedentes_hoy)+' kWh');
+  poner('p2-excedentes-hoy',v.excedentes_hoy===null?'Pendiente de validar':formato(v.excedentes_hoy)+' kWh');
   poner('p2-produccion-mes',formato(v.produccion_mes)+' kWh');
-  poner('p2-consumo-mes',formato(v.consumo_mes)+' kWh');
+  poner('p2-consumo-mes',v.consumo_mes===null?'Pendiente de validar':formato(v.consumo_mes)+' kWh');
   poner('p2-importacion-mes',formato(v.importacion_mes)+' kWh');
   poner('p2-excedentes-mes',formato(v.excedentes_mes)+' kWh');
 
   const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
   const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
   const coste=(v.importacion_hoy||0)*precioCompra;
-  const valor=(v.excedentes_hoy||0)*precioExcedentes;
+  const valor=v.excedentes_hoy===null ? null : v.excedentes_hoy*precioExcedentes;
   poner('coste-hoy',euros(coste));
-  poner('valor-excedentes-hoy',euros(valor));
-  const balance=coste-valor;
-  poner('balance-euros',euros(Math.abs(balance)));
-  poner('balance-texto',balance>0.005?'Coste neto estimado':balance< -0.005?'Saldo a favor estimado':'Balance equilibrado');
-  document.getElementById('balance-euros').className='importe '+(balance>0.005?'rojo':balance< -0.005?'verde':'');
+  poner('valor-excedentes-hoy',valor===null?'Pendiente de validar':euros(valor));
+  if(valor===null){
+    poner('balance-euros','Pendiente');
+    poner('balance-texto','Excedentes pendientes de validar');
+    document.getElementById('balance-euros').className='importe';
+  }else{
+    const balance=coste-valor;
+    poner('balance-euros',euros(Math.abs(balance)));
+    poner('balance-texto',balance>0.005?'Coste neto estimado':balance< -0.005?'Saldo a favor estimado':'Balance equilibrado');
+    document.getElementById('balance-euros').className='importe '+(balance>0.005?'rojo':balance< -0.005?'verde':'');
+  }
   actualizarEconomia(v,datos);
   actualizarGraficas(datos);
 }
@@ -573,45 +610,51 @@ function actualizarEnergia(datos){
 function actualizarEconomia(v, datos){
   const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
   const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
-  const saldoBateria=obtenerSaldoBateria();
+  const saldoBateria=obtenerValorEco('eco-saldo-config','saldoBateria',17.25);
   poner('eco-saldo-bateria',euros(saldoBateria));
 
-  const eco=datos && datos.economia ? datos.economia : null;
-  const cuerpo=document.getElementById('eco-filas-meses');
-  const mostrarKwh=n=>n===null || n===undefined || !Number.isFinite(Number(n)) ? '—' : formato(Number(n))+' kWh';
-  const mostrarMes=clave=>{
-    const partes=String(clave||'').split('-').map(Number);
-    if(partes.length!==2 || !partes[0] || !partes[1]) return String(clave||'');
-    return new Date(partes[0],partes[1]-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
-  };
+  const historico=Array.isArray(datos && datos.historico)?datos.historico:[];
+  const registros=historico
+    .filter(reg=>reg && /^\d{4}-\d{2}-\d{2}$/.test(String(reg.fecha||'')))
+    .slice()
+    .sort((a,b)=>String(a.fecha).localeCompare(String(b.fecha)));
 
-  if(!eco || !eco.mes || !eco.anio){
-    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Esperando los acumulados mensuales y anuales de APsystems.</td></tr>';
-    poner('eco-mensaje-historico','El servidor todavía no ha enviado el resumen económico de APsystems.');
-    poner('eco-produccion-anual','—');
-    poner('eco-compra-anual','—');
-    poner('eco-excedentes-anual','—');
-    poner('eco-coste-neto-anual','—');
-    poner('eco-mensaje-anual','Pendiente de recibir los acumulados anuales directamente de APsystems.');
-    return;
+  // Cada registro contiene una fotografía de los acumulados del mes.
+  // Para cada mes usamos únicamente la última fotografía, nunca la suma
+  // de fotografías diarias (que duplicaría los acumulados).
+  const meses={};
+  registros.forEach(reg=>{
+    const clave=String(reg.fecha).slice(0,7);
+    meses[clave]=reg;
+  });
+
+  const claves=Object.keys(meses).sort().slice(-12);
+  const cuerpo=document.getElementById('eco-filas-meses');
+
+  function valorSnapshot(reg, campo){
+    if(!reg || reg[campo]===undefined || reg[campo]===null || reg[campo]==='')return null;
+    const n=Number(reg[campo]);
+    return Number.isFinite(n) && n>=0 ? n : null;
+  }
+  function mostrarKwh(n){
+    return n===null ? '—' : formato(n)+' kWh';
   }
 
-  const meses=Array.isArray(eco.meses)?eco.meses.slice():[];
-  const claveActual=String(eco.mes.periodo||'');
-  if(claveActual && !meses.some(m=>String(m.periodo)===claveActual)) meses.push(eco.mes);
-  meses.sort((a,b)=>String(a.periodo).localeCompare(String(b.periodo)));
-
-  if(!meses.length){
-    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">APsystems aún no ha comunicado acumulados mensuales.</td></tr>';
+  if(!claves.length){
+    cuerpo.innerHTML='<tr><td colspan="6" style="padding:12px 6px">Todavía no hay acumulados mensuales guardados.</td></tr>';
+    poner('eco-mensaje-historico','El histórico empezará a guardar los acumulados de APsystems cuando llegue la próxima actualización.');
   }else{
-    cuerpo.innerHTML=meses.slice(-12).reverse().map(reg=>{
-      const produccion=reg.produccion===null || reg.produccion===undefined ? null : Number(reg.produccion);
-      const compra=reg.importacion===null || reg.importacion===undefined ? null : Number(reg.importacion);
-      const excedentes=reg.excedentes===null || reg.excedentes===undefined ? null : Number(reg.excedentes);
-      const coste=compra===null || !Number.isFinite(compra) ? null : compra*precioCompra;
-      const valor=excedentes===null || !Number.isFinite(excedentes) ? null : excedentes*precioExcedentes;
+    cuerpo.innerHTML=claves.slice().reverse().map(clave=>{
+      const reg=meses[clave];
+      const produccion=valorSnapshot(reg,'produccion_mes');
+      const compra=valorSnapshot(reg,'importacion_mes');
+      const excedentes=valorSnapshot(reg,'excedentes_mes');
+      const coste=compra===null ? null : compra*precioCompra;
+      const valor=excedentes===null ? null : excedentes*precioExcedentes;
+      const [y,m]=clave.split('-').map(Number);
+      const nombreMes=new Date(y,m-1,1).toLocaleDateString('es-ES',{month:'short',year:'2-digit'});
       return `<tr style="border-bottom:1px solid var(--borde)">
-        <td style="padding:10px 6px;font-weight:700">${escaparHTML(mostrarMes(reg.periodo))}</td>
+        <td style="padding:10px 6px;font-weight:700">${escaparHTML(nombreMes)}</td>
         <td style="padding:10px 6px">${mostrarKwh(produccion)}</td>
         <td style="padding:10px 6px">${mostrarKwh(compra)}</td>
         <td style="padding:10px 6px">${mostrarKwh(excedentes)}</td>
@@ -619,25 +662,32 @@ function actualizarEconomia(v, datos){
         <td style="padding:10px 6px;color:var(--verde)">${valor===null?'—':euros(valor)}</td>
       </tr>`;
     }).join('');
+    poner('eco-mensaje-historico',
+      `Se muestran los acumulados mensuales de APsystems usando la última lectura guardada de cada mes (${registros.length} registros diarios). Los meses anteriores al inicio del histórico no se pueden reconstruir automáticamente.`
+    );
   }
-  poner('eco-mensaje-historico','El mes actual procede directamente del acumulado mensual de APsystems. Los meses anteriores se guardarán a partir de esta actualización; no se reconstruyen con las antiguas fotografías diarias.');
 
-  const anual=eco.anio;
-  const prodAnual=anual.produccion===null || anual.produccion===undefined ? null : Number(anual.produccion);
-  const compraAnual=anual.importacion===null || anual.importacion===undefined ? null : Number(anual.importacion);
-  const excAnual=anual.excedentes===null || anual.excedentes===undefined ? null : Number(anual.excedentes);
+  // El resumen anual procede del contador acumulado "year" de APsystems.
+  // No se suman los registros diarios porque son fotografías, no incrementos.
+  const anioActual=String(new Date().getFullYear());
+  const registrosAnio=registros.filter(reg=>String(reg.fecha).startsWith(anioActual));
+  const ultimoAnual=registrosAnio.length ? registrosAnio[registrosAnio.length-1] : null;
+  const prodAnual=valorSnapshot(ultimoAnual,'produccion_anio');
+  const compraAnual=valorSnapshot(ultimoAnual,'importacion_anio');
+  const excAnual=valorSnapshot(ultimoAnual,'excedentes_anio');
+
   poner('eco-produccion-anual',mostrarKwh(prodAnual));
   poner('eco-compra-anual',mostrarKwh(compraAnual));
   poner('eco-excedentes-anual',mostrarKwh(excAnual));
-  if(compraAnual===null || excAnual===null || !Number.isFinite(compraAnual) || !Number.isFinite(excAnual)){
+
+  if(compraAnual===null || excAnual===null){
     poner('eco-coste-neto-anual','—');
-    poner('eco-mensaje-anual','APsystems no ha enviado todos los contadores anuales necesarios.');
+    poner('eco-mensaje-anual','El resumen anual estará disponible tras guardar la primera lectura con la nueva versión del servidor.');
   }else{
     poner('eco-coste-neto-anual',euros(compraAnual*precioCompra-excAnual*precioExcedentes));
-    poner('eco-mensaje-anual','Acumulados del año recibidos directamente del resumen APsystems; no se suman registros diarios.');
+    poner('eco-mensaje-anual','Acumulados del año comunicados por APsystems. No incluyen consumo de vivienda ni ahorro por autoconsumo.');
   }
 }
-
 function obtenerValorEco(id, clave, defecto){
   const campo = document.getElementById(id);
   const guardado = localStorage.getItem('economia_' + clave);
@@ -652,34 +702,13 @@ function obtenerValorEco(id, clave, defecto){
   return valor;
 }
 
-function obtenerSaldoBateria(){
-  const guardado=localStorage.getItem('economia_saldoBateria');
-  const valor=guardado===null ? 17.25 : numero(guardado);
-  return valor===null || valor<0 ? 17.25 : valor;
-}
-
-function actualizarSaldoBateria(){
-  const actual=obtenerSaldoBateria();
-  const respuesta=prompt('Introduce el saldo disponible que aparece en Repsol (€):', actual.toFixed(2).replace('.',','));
-  if(respuesta===null)return;
-
-  const nuevo=numero(respuesta.trim());
-  if(nuevo===null || nuevo<0){
-    poner('eco-mensaje-saldo','El saldo debe ser un número igual o superior a cero. No se ha cambiado.');
-    return;
-  }
-
-  localStorage.setItem('economia_saldoBateria',String(nuevo));
-  poner('eco-saldo-bateria',euros(nuevo));
-  poner('eco-mensaje-saldo','Saldo actualizado y guardado en este dispositivo.');
-}
-
 function guardarConfiguracionEconomica(){
 
   const campos = [
     ['eco-precio-compra', 'precioCompra'],
     ['eco-precio-excedentes', 'precioExcedentes'],
-    ['eco-cuota-bateria', 'cuotaBateria']
+    ['eco-cuota-bateria', 'cuotaBateria'],
+    ['eco-saldo-config', 'saldoBateria']
   ];
 
   for(const [id, clave] of campos){
@@ -1044,6 +1073,67 @@ function cargarDatos(){
   document.body.appendChild(script);
 }
 
+
+function actualizarMedidorShelly(lectura){
+  const valor=lectura && Number(lectura.red_power_w);
+  const actualizado=lectura && lectura.actualizado;
+  if(!lectura || lectura.error || !lectura.ok || !Number.isFinite(valor)){
+    poner('medidor-potencia','-- W');
+    poner('medidor-estado','Lectura no disponible');
+    poner('medidor-actualizado','No se ha podido actualizar el Shelly.');
+    const arco=document.getElementById('medidor-progreso');
+    if(arco)arco.style.strokeDasharray='0 100';
+    return;
+  }
+  const magnitud=Math.abs(valor);
+  const texto=magnitud>=1000 ? formato(magnitud/1000,2)+' kW' : formato(magnitud,0)+' W';
+  poner('medidor-potencia',texto);
+  poner('medidor-estado','Potencia de red · sentido por validar');
+  let hora='';
+  if(actualizado){
+    const d=new Date(actualizado);
+    if(!Number.isNaN(d.getTime())){
+      const edad=(Date.now()-d.getTime())/1000;
+      hora='Última lectura: '+d.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+      if(edad>120){
+        poner('medidor-estado','Lectura Shelly antigua');
+        poner('medidor-actualizado',hora+' · más de 2 minutos');
+        const arcoAntiguo=document.getElementById('medidor-progreso');
+        if(arcoAntiguo)arcoAntiguo.style.strokeDasharray='0 100';
+        return;
+      }
+    }
+  }
+  poner('medidor-actualizado',hora || 'Lectura recibida desde Home Assistant');
+  const ratio=Math.max(0,Math.min(1,magnitud/5000));
+  const arco=document.getElementById('medidor-progreso');
+  if(arco)arco.style.strokeDasharray=(ratio*100)+' 100';
+  const aguja=document.getElementById('medidor-aguja');
+  if(aguja)aguja.style.transform='rotate('+(-90+ratio*180)+'deg)';
+}
+
+function cargarLecturaShelly(){
+  const callback='shellyCallback_'+Date.now()+'_'+Math.floor(Math.random()*10000);
+  const script=document.createElement('script');
+  let terminado=false;
+  const temporizador=setTimeout(()=>finalizar({error:true}),12000);
+  function limpiar(){
+    clearTimeout(temporizador);
+    if(script.parentNode)script.parentNode.removeChild(script);
+    try{delete window[callback]}catch(e){window[callback]=undefined}
+  }
+  function finalizar(datos){
+    if(terminado)return;
+    terminado=true;
+    limpiar();
+    actualizarMedidorShelly(datos);
+  }
+  window[callback]=finalizar;
+  script.onerror=()=>finalizar({error:true});
+  script.src=URL_APPS_SCRIPT+'?vista=shelly&callback='+encodeURIComponent(callback)+'&t='+Date.now();
+  document.body.appendChild(script);
+}
+
 document.querySelectorAll('nav button').forEach(btn=>{
   btn.addEventListener('click',()=>{
     const n=Number(btn.dataset.pantalla);
@@ -1066,7 +1156,9 @@ document.addEventListener('touchend',e=>{
 },{passive:true});
 
 cargarDatos();
+cargarLecturaShelly();
 setInterval(cargarDatos,300000);
+setInterval(cargarLecturaShelly,15000);
 window.addEventListener('resize',()=>{
   if(datosActuales)actualizarGraficas(datosActuales);
 });
@@ -1081,4 +1173,5 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
 
