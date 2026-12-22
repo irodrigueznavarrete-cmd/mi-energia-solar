@@ -216,6 +216,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <div class="fila"><span>Compra a la red</span><strong class="azul" id="p2-importacion-mes">-- kWh</strong></div>
     <div class="fila"><span>Excedentes vertidos</span><strong class="verde" id="p2-excedentes-mes">-- kWh</strong></div>
   </div>
+  <div class="nota">El consumo de la vivienda se calcula como producción solar + compra a la red − excedentes vertidos. Si los contadores de APsystems no cuadran entre sí, el dato queda pendiente de validar para evitar mostrar una cifra falsa.</div>
   <div class="tarjeta">
     <h2>Gráfica 1 · Energía de hoy</h2>
     <div class="etiqueta">Comparación de los cuatro valores diarios, en kWh.</div>
@@ -448,28 +449,61 @@ function interpretarContenido(bloque){
 }
 
 
+function normalizarPeriodoEnergetico(periodo){
+  const produccion=numero(periodo && periodo.produced);
+  const importacion=numero(periodo && periodo.imported);
+  const excedentes=numero(periodo && periodo.exported);
+  const consumoInformado=numero(periodo && periodo.consumed);
+
+  const valoresBaseValidos=
+    produccion!==null && produccion>=0 &&
+    importacion!==null && importacion>=0 &&
+    excedentes!==null && excedentes>=0;
+
+  let consumo=null;
+  let excedentesValidados=null;
+
+  if(valoresBaseValidos){
+    // Sin batería física, el balance del periodo debe cumplir:
+    // consumo vivienda = producción solar + compra a red - energía vertida.
+    const balance=produccion+importacion-excedentes;
+    const margen=0.10; // tolerancia por redondeos y pequeñas diferencias de lectura
+    const balanceNoNegativo=balance>=-margen;
+    const coincideConAPsystems=consumoInformado===null ||
+      Math.abs(consumoInformado-balance)<=margen;
+
+    // Si el balance no cuadra, no mostramos consumo ni excedentes como si fueran ciertos.
+    if(balanceNoNegativo && coincideConAPsystems){
+      consumo=Math.max(0,balance);
+      excedentesValidados=excedentes;
+    }
+  }
+
+  return {
+    produccion:produccion!==null && produccion>=0 ? produccion : null,
+    importacion:importacion!==null && importacion>=0 ? importacion : null,
+    consumo:consumo,
+    excedentes:excedentesValidados
+  };
+}
+
 function normalizarResumen(datos){
   const respuesta=interpretarContenido(datos.resumen || datos.summary);
   const contenido=respuesta && respuesta.data ? respuesta.data : (respuesta || {});
   const hoy=contenido.today || contenido.today_data || {};
   const mes=contenido.month || contenido.monthly || {};
-  const produccionHoy=Math.max(0,numero(hoy.produced) || 0);
-  const exportadoHoy=numero(hoy.exported);
-  // APsystems está devolviendo un balance firmado en "consumed" y, en algunas
-  // lecturas, exportaciones superiores a toda la producción del día. No fingimos
-  // que esos valores sean consumo bruto o excedentes domésticos validados.
-  const excedentesHoy=(exportadoHoy!==null && exportadoHoy>=0 && exportadoHoy<=produccionHoy+0.05)
-    ? exportadoHoy : null;
+  const diario=normalizarPeriodoEnergetico(hoy);
+  const mensual=normalizarPeriodoEnergetico(mes);
 
   return {
-    produccion_hoy:produccionHoy,
-    consumo_hoy:null,
-    importacion_hoy:Math.max(0,numero(hoy.imported) || 0),
-    excedentes_hoy:excedentesHoy,
-    produccion_mes:numero(mes.produced),
-    consumo_mes:null,
-    importacion_mes:numero(mes.imported),
-    excedentes_mes:numero(mes.exported)
+    produccion_hoy:diario.produccion,
+    consumo_hoy:diario.consumo,
+    importacion_hoy:diario.importacion,
+    excedentes_hoy:diario.excedentes,
+    produccion_mes:mensual.produccion,
+    consumo_mes:mensual.consumo,
+    importacion_mes:mensual.importacion,
+    excedentes_mes:mensual.excedentes
   };
 }
 
@@ -585,17 +619,17 @@ function actualizarEnergia(datos){
   poner('p2-produccion-mes',formato(v.produccion_mes)+' kWh');
   poner('p2-consumo-mes',v.consumo_mes===null?'Pendiente de validar':formato(v.consumo_mes)+' kWh');
   poner('p2-importacion-mes',formato(v.importacion_mes)+' kWh');
-  poner('p2-excedentes-mes',formato(v.excedentes_mes)+' kWh');
+  poner('p2-excedentes-mes',v.excedentes_mes===null?'Pendiente de validar':formato(v.excedentes_mes)+' kWh');
 
   const precioCompra=obtenerValorEco('eco-precio-compra','precioCompra',0.1689);
   const precioExcedentes=obtenerValorEco('eco-precio-excedentes','precioExcedentes',0.05);
-  const coste=(v.importacion_hoy||0)*precioCompra;
+  const coste=v.importacion_hoy===null ? null : v.importacion_hoy*precioCompra;
   const valor=v.excedentes_hoy===null ? null : v.excedentes_hoy*precioExcedentes;
   poner('coste-hoy',euros(coste));
-  poner('valor-excedentes-hoy',valor===null?'Pendiente de validar':euros(valor));
-  if(valor===null){
+  poner('valor-excedentes-hoy',euros(valor));
+  if(coste===null || valor===null){
     poner('balance-euros','Pendiente');
-    poner('balance-texto','Excedentes pendientes de validar');
+    poner('balance-texto','Compra o excedentes pendientes de validar');
     document.getElementById('balance-euros').className='importe';
   }else{
     const balance=coste-valor;
@@ -1180,5 +1214,6 @@ if ('serviceWorker' in navigator) {
 </script>
 </body>
 </html>
+
 
 
