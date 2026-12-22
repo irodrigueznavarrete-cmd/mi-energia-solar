@@ -166,7 +166,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
       <div class="medidor-lectura"><strong id="medidor-potencia">-- W</strong><span id="medidor-estado">Esperando lectura Shelly…</span></div>
     </div>
     <div class="medidor-pie" id="medidor-actualizado">Actualización independiente cada 15 segundos.</div>
-    <div class="nota">El valor muestra la potencia instantánea medida en la línea de red. Estamos verificando el sentido eléctrico de la lectura; hasta confirmarlo, no la clasificamos como compra o vertido.</div>
+    <div class="nota">El valor muestra la potencia instantánea de la red: negativo significa vertido de excedentes (verde) y positivo significa compra de energía (rojo).</div>
   </div>
 
   <div class="tarjeta">
@@ -1090,8 +1090,8 @@ function actualizarMedidorShelly(lectura){
   const magnitud=Math.abs(valor);
   const texto=magnitud>=1000 ? formato(magnitud/1000,2)+' kW' : formato(magnitud,0)+' W';
   poner('medidor-potencia',(valor>0?'+':valor<0?'−':'')+texto);
-  const color=valor>0?'#16A34A':valor<0?'#DC2626':'#9CA3AF';
-  poner('medidor-estado',valor>0?'Vertiendo excedentes a la red':valor<0?'Comprando energía de la red':'Intercambio con la red equilibrado');
+  const color=valor<0?'#16A34A':valor>0?'#DC2626':'#9CA3AF';
+  poner('medidor-estado',valor<0?'Vertiendo excedentes a la red':valor>0?'Comprando energía de la red':'Intercambio con la red equilibrado');
   const cifra=document.getElementById('medidor-potencia');
   if(cifra)cifra.style.color=color;
   let hora='';
