@@ -216,7 +216,7 @@ nav button span{display:block;font-size:24px;margin-bottom:4px}
     <div class="fila"><span>Compra a la red</span><strong class="azul" id="p2-importacion-mes">-- kWh</strong></div>
     <div class="fila"><span>Excedentes vertidos</span><strong class="verde" id="p2-excedentes-mes">-- kWh</strong></div>
   </div>
-  <div class="nota">El consumo de la vivienda se calcula como producción solar + compra a la red − excedentes vertidos. Si los contadores de APsystems no cuadran entre sí, el dato queda pendiente de validar para evitar mostrar una cifra falsa.</div>
+  <div class="nota">Compra y excedentes son lecturas independientes de APsystems. El consumo de la vivienda se calcula como producción solar + compra a la red − excedentes vertidos; si ese balance no cuadra con el contador, el consumo queda pendiente de validar. La pantalla de ahorro utiliza los contadores de compra y excedentes aunque el consumo doméstico esté pendiente.</div>
   <div class="tarjeta">
     <h2>Gráfica 1 · Energía de hoy</h2>
     <div class="etiqueta">Comparación de los cuatro valores diarios, en kWh.</div>
@@ -455,35 +455,33 @@ function normalizarPeriodoEnergetico(periodo){
   const excedentes=numero(periodo && periodo.exported);
   const consumoInformado=numero(periodo && periodo.consumed);
 
-  const valoresBaseValidos=
-    produccion!==null && produccion>=0 &&
-    importacion!==null && importacion>=0 &&
-    excedentes!==null && excedentes>=0;
+  const produccionValida=produccion!==null && produccion>=0;
+  const importacionValida=importacion!==null && importacion>=0;
+  const excedentesValidos=excedentes!==null && excedentes>=0;
 
+  // Las lecturas de compra y vertido se muestran como contadores independientes
+  // de APsystems. No deben desaparecer porque el balance de consumo no cuadre.
   let consumo=null;
-  let excedentesValidados=null;
-
-  if(valoresBaseValidos){
-    // Sin batería física, el balance del periodo debe cumplir:
-    // consumo vivienda = producción solar + compra a red - energía vertida.
+  if(produccionValida && importacionValida && excedentesValidos){
     const balance=produccion+importacion-excedentes;
     const margen=0.10; // tolerancia por redondeos y pequeñas diferencias de lectura
     const balanceNoNegativo=balance>=-margen;
-    const coincideConAPsystems=consumoInformado===null ||
+    const consumoInformadoValido=consumoInformado!==null && consumoInformado>=-margen;
+    const coincideConAPsystems=consumoInformadoValido &&
       Math.abs(consumoInformado-balance)<=margen;
 
-    // Si el balance no cuadra, no mostramos consumo ni excedentes como si fueran ciertos.
+    // Si APsystems ofrece un balance negativo o contradictorio, no lo llamamos
+    // consumo doméstico: se mantiene pendiente hasta validar el contador.
     if(balanceNoNegativo && coincideConAPsystems){
       consumo=Math.max(0,balance);
-      excedentesValidados=excedentes;
     }
   }
 
   return {
-    produccion:produccion!==null && produccion>=0 ? produccion : null,
-    importacion:importacion!==null && importacion>=0 ? importacion : null,
+    produccion:produccionValida ? produccion : null,
+    importacion:importacionValida ? importacion : null,
     consumo:consumo,
-    excedentes:excedentesValidados
+    excedentes:excedentesValidos ? excedentes : null
   };
 }
 
