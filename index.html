@@ -823,11 +823,22 @@ function actualizarFlujo(datos){
 
   punto.className='flujo-punto';
 
+  // Colores dinámicos del flujo: APsystems usa negativo=compra
+  // y positivo=excedente. Si no hay lectura fiable, se usa azul neutro.
+  function colorearFlujo(id,color){
+    const elemento=document.getElementById(id);
+    if(!elemento) return;
+    elemento.classList.remove('verde','rojo','azul','morado');
+    elemento.classList.add(color);
+  }
+
   function valoresNoDisponibles(mensaje){
     poner('flujo-produccion','-- kW');
     poner('flujo-consumo','-- kW');
     poner('flujo-autoconsumo','-- kW');
     poner('flujo-red','--');
+    colorearFlujo('flujo-consumo','azul');
+    colorearFlujo('flujo-red','azul');
     poner('flujo-red-detalle','Lectura no disponible como dato actual');
     poner('flujo-actualizado',mensaje);
     punto.classList.add('retraso');
@@ -918,6 +929,15 @@ function actualizarFlujo(datos){
     }
   }
 
+  // El consumo se muestra verde si lo cubren las placas
+  // y rojo cuando hay compra de energía a la red.
+  if(red!==null){
+    colorearFlujo('flujo-consumo',red < -30 ? 'rojo' : 'verde');
+  }else{
+    // Sin dato de red no se puede asegurar de dónde procede la energía.
+    colorearFlujo('flujo-consumo','azul');
+  }
+
   // Mostrar consumo de la vivienda.
   if(consumo!==null && consumo>=0){
     poner(
@@ -940,20 +960,24 @@ function actualizarFlujo(datos){
   if(red!==null){
     const potenciaRed=red/1000;
 
-    if(potenciaRed < -0.03){
+    if(red < -30){
+      colorearFlujo('flujo-red','rojo');
       poner('flujo-red',formato(Math.abs(potenciaRed),2)+' kW');
       poner('flujo-red-detalle','Comprando energía de la red');
 
-    }else if(potenciaRed > 0.03){
+    }else if(red > 30){
+      colorearFlujo('flujo-red','verde');
       poner('flujo-red',formato(potenciaRed,2)+' kW');
       poner('flujo-red-detalle','Vertiendo excedentes a la red');
 
     }else{
+      colorearFlujo('flujo-red','azul');
       poner('flujo-red','0,00 kW');
       poner('flujo-red-detalle','Intercambio prácticamente nulo');
     }
 
   }else{
+    colorearFlujo('flujo-red','azul');
     poner('flujo-red','--');
     poner('flujo-red-detalle','No hay lectura válida de intercambio con la red');
   }
